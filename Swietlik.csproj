@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Świetlik – zapala podświetlenie klawiatury ASUS po wybudzeniu.
+    .NET Framework 4.8 jest wbudowany w Windows 10/11; AnyCPU bez Prefer32Bit działa
+    natywnie na ARM64 (Snapdragon, .NET Framework 4.8.1) i na x64.
+    Budowanie (także na Linuksie): dotnet build -c Release
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>Swietlik</AssemblyName>
+    <RootNamespace>Swietlik</RootNamespace>
+    <ApplicationIcon>assets\swietlik.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>Świetlik</Product>
+    <AssemblyTitle>Świetlik – podświetlenie klawiatury po wybudzeniu</AssemblyTitle>
+    <Description>Zapala podświetlenie klawiatury laptopa ASUS po wybudzeniu i przy pisaniu.</Description>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.ServiceProcess" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\swietlik.ico" LogicalName="Swietlik.ico" />
+    <EmbeddedResource Include="assets\swietlik-pauza.ico" LogicalName="SwietlikPauza.ico" />
+  </ItemGroup>
+
+</Project>
