@@ -20,8 +20,11 @@ Every signed file is built by GitHub Actions (`.github/workflows/release.yml`) f
 
 | Role | Who |
 |---|---|
-| Committers and reviewers | Igor Żuber ([@excursor](https://github.com/excursor)) |
+| Authors (committers) | Igor Żuber ([@excursor](https://github.com/excursor)) |
+| Reviewers | Igor Żuber ([@excursor](https://github.com/excursor)) |
 | Approvers | Igor Żuber ([@excursor](https://github.com/excursor)) |
+
+Changes from people outside the team (pull requests) are reviewed by a reviewer before merging. All team members use multi-factor authentication on GitHub and SignPath.
 
 Every signing request is approved manually by an approver.
 

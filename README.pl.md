@@ -30,7 +30,7 @@ Program powstał jako *Świetlik*.
 ## Instalacja
 
 1. Pobierz `Relumine.zip` z [Releases](https://github.com/excursor/relumine/releases) i wypakuj do stałego folderu, np. `C:\Narzedzia\Relumine\`.
-2. Uruchom `Relumine.exe`. Dopóki program nie ma podpisu cyfrowego (zob. [CODE_SIGNING.md](CODE_SIGNING.md)), Windows może pokazać „System Windows ochronił ten komputer”. Wtedy kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
+2. Uruchom `Relumine.exe`. Dopóki program nie ma podpisu cyfrowego (zob. [Code signing policy](CODE_SIGNING.md)), Windows może pokazać „System Windows ochronił ten komputer”. Wtedy kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
 3. Ikona klawisza ze światełkiem pojawi się w zasobniku obok zegara. Może być schowana pod strzałką ^, skąd możesz ją przeciągnąć na pasek. Relumine sam dopisze się do autostartu.
 
 Jeśli wcześniej działał Świetlik, Relumine zamknie go, przejmie jego ustawienia i autostart. Folder Świetlika i `%LOCALAPPDATA%\Swietlik\` możesz potem usunąć.
@@ -90,6 +90,10 @@ Przy `Method=auto` Relumine używa wszystkich dróg dostępnych na danym laptopi
 ## Prywatność
 
 Relumine nie łączy się z internetem i nie zbiera danych. Zapisuje tylko w `%LOCALAPPDATA%\Relumine\` i we własnym wpisie autostartu. Jedyna strona, jaką otwiera, to strona projektu, i to tylko na Twoją prośbę w oknie „O programie”.
+
+## Podpis cyfrowy (Code signing policy)
+
+Wydania dla Windows buduje GitHub Actions z tego publicznego repozytorium, a każdy podpis zatwierdza się ręcznie. Relumine ubiega się o darmowy podpis w SignPath Foundation; po akceptacji: Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Role w zespole i oświadczenie o prywatności są w [Code signing policy](CODE_SIGNING.md).
 
 ## Odinstalowanie
 

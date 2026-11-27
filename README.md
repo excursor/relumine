@@ -30,7 +30,7 @@ To check your laptop, use **Blink (test)** in the tray menu. Please report the r
 ## Install
 
 1. Download `Relumine.zip` from [Releases](https://github.com/excursor/relumine/releases) and extract it to a permanent folder, e.g. `C:\Tools\Relumine\`.
-2. Run `Relumine.exe`. Until the program is code-signed (see [CODE_SIGNING.md](CODE_SIGNING.md)), Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
+2. Run `Relumine.exe`. Until the program is code-signed (see the [Code signing policy](CODE_SIGNING.md)), Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
 3. A key-cap icon with a warm light appears in the tray next to the clock. It may be hidden under the ^ arrow; you can drag it onto the taskbar. Relumine adds itself to startup.
 
 Windows 10 and 11 already include the .NET Framework that Relumine needs.
@@ -88,6 +88,10 @@ With `Method=auto`, Relumine uses every path available on the laptop.
 ## Privacy
 
 Relumine doesn't connect to the internet and collects no data. It writes only to `%LOCALAPPDATA%\Relumine\` and to its own startup entry. The only web page it ever opens is this project page, and only when you ask for it in the About dialog.
+
+## Code signing policy
+
+Windows releases are built by GitHub Actions from this public repository, and every signing request is approved manually. Relumine is applying for free code signing from the SignPath Foundation; once approved: Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Team roles and the privacy statement are in the [Code signing policy](CODE_SIGNING.md).
 
 ## Uninstall
 
