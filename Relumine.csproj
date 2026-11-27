@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Relumine – turns the ASUS keyboard backlight back on after sleep.
+    Targets .NET Framework 4.8, which is built into Windows 10/11. AnyCPU without
+    Prefer32Bit runs natively on ARM64 (Snapdragon, .NET Framework 4.8.1) and on x64.
+    Build (also works on Linux/macOS with the .NET SDK): dotnet build -c Release
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>Relumine</AssemblyName>
+    <RootNamespace>Relumine</RootNamespace>
+    <ApplicationIcon>assets\relumine.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.1.0</Version>
+    <Product>Relumine</Product>
+    <AssemblyTitle>Relumine – keyboard backlight after sleep</AssemblyTitle>
+    <Description>Turns the ASUS laptop keyboard backlight back on after sleep.</Description>
+    <Company>VIGILANE P.S.A.</Company>
+    <Copyright>© 2026 VIGILANE P.S.A. MIT License.</Copyright>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.ServiceProcess" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\relumine.ico" LogicalName="Relumine.ico" />
+    <EmbeddedResource Include="assets\relumine-paused.ico" LogicalName="ReluminePaused.ico" />
+  </ItemGroup>
+
+</Project>

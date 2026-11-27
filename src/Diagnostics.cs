@@ -7,15 +7,15 @@ using System.ServiceProcess;
 using System.Text;
 using Microsoft.Win32;
 
-namespace Swietlik
+namespace Relumine
 {
-    /// <summary>Raport do pliku %LOCALAPPDATA%\Swietlik\diagnostyka.txt – tylko odczyt, niczego nie zmienia.</summary>
+    /// <summary>Report in %LOCALAPPDATA%\Relumine\diagnostics.txt – read-only, changes nothing.</summary>
     internal static class Diagnostics
     {
         const string Bios = @"HARDWARE\DESCRIPTION\System\BIOS";
         const string WinNt = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
-        public static string ReportPath => Path.Combine(AppPaths.Dir, "diagnostyka.txt");
+        public static string ReportPath => Path.Combine(AppPaths.Dir, "diagnostics.txt");
 
         public static string WriteReport(Settings s)
         {
@@ -26,7 +26,7 @@ namespace Swietlik
             }
             catch (Exception e)
             {
-                text = "Błąd diagnostyki: " + e;
+                text = "Diagnostics failed: " + e;
             }
             try
             {
@@ -35,48 +35,48 @@ namespace Swietlik
             }
             catch (Exception e)
             {
-                Log.Write("Nie mogę zapisać diagnostyki: " + e.Message);
+                Log.Write("Can't save the diagnostics report: " + e.Message);
             }
-            Log.Write("Zapisano diagnostykę: " + ReportPath);
+            Log.Write("Diagnostics saved: " + ReportPath);
             return ReportPath;
         }
 
         static string Build(Settings s)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Świetlik – diagnostyka, " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-            sb.AppendLine("Wersja Świetlika: " + Program.Version);
+            sb.AppendLine("Relumine diagnostics, " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine("Relumine version: " + Program.Version);
             sb.AppendLine();
 
-            sb.AppendLine("== Komputer ==");
-            sb.AppendLine($"Windows: {Reg(WinNt, "ProductName")} {Reg(WinNt, "DisplayVersion")}, kompilacja {Reg(WinNt, "CurrentBuild")}.{Reg(WinNt, "UBR")}");
-            sb.AppendLine($"Architektura: system {Reg(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE")}, proces {Program.ProcessArch}");
-            sb.AppendLine($".NET Framework: {Environment.Version}, Release {Reg(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release")}");
-            sb.AppendLine($"Producent: {Reg(Bios, "SystemManufacturer")}");
+            sb.AppendLine("== Computer ==");
+            sb.AppendLine($"Windows: {Reg(WinNt, "ProductName")} {Reg(WinNt, "DisplayVersion")}, build {Reg(WinNt, "CurrentBuild")}.{Reg(WinNt, "UBR")}");
+            sb.AppendLine($"Architecture: system {Reg(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE")}, process {Program.ProcessArch}");
+            sb.AppendLine($".NET Framework: {Environment.Version}, release {Reg(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release")}");
+            sb.AppendLine($"Manufacturer: {Reg(Bios, "SystemManufacturer")}");
             sb.AppendLine($"Model: {Reg(Bios, "SystemProductName")} ({Reg(Bios, "SystemFamily")})");
-            sb.AppendLine($"Płyta: {Reg(Bios, "BaseBoardProduct")}, BIOS {Reg(Bios, "BIOSVersion")} z {Reg(Bios, "BIOSReleaseDate")}");
+            sb.AppendLine($"Board: {Reg(Bios, "BaseBoardProduct")}, BIOS {Reg(Bios, "BIOSVersion")} of {Reg(Bios, "BIOSReleaseDate")}");
             sb.AppendLine();
 
-            sb.AppendLine(@"== Droga ATK (sterownik \\.\ATKACPI) ==");
+            sb.AppendLine(@"== ATK path (driver \\.\ATKACPI) ==");
             try
             {
                 uint raw = AsusAtk.ReadRaw();
-                sb.AppendLine($"Stan urządzenia 0x00050021 (DSTS) = 0x{raw:X8}");
+                sb.AppendLine($"Device 0x00050021 state (DSTS) = 0x{raw:X8}");
                 sb.AppendLine(AsusAtk.IsPresent(raw)
-                    ? $"Podświetlenie jest w ACPI: poziom {raw & 0x7}, bit świecenia {(raw >> 7) & 1}, otoczenie {(raw >> 8) & 0x7F}"
-                    : "Podświetlenia nie ma w ACPI – ta droga nie zadziała.");
+                    ? $"Backlight present in ACPI: level {raw & 0x7}, light bit {(raw >> 7) & 1}, ambient {(raw >> 8) & 0x7F}"
+                    : "No backlight in ACPI – this path won't work.");
             }
             catch (Win32Exception e)
             {
-                sb.AppendLine($"Brak sterownika lub dostępu: błąd {e.NativeErrorCode} ({e.Message})");
+                sb.AppendLine($"No driver or no access: error {e.NativeErrorCode} ({e.Message})");
             }
             catch (Exception e)
             {
-                sb.AppendLine("Błąd: " + e.Message);
+                sb.AppendLine("Error: " + e.Message);
             }
             sb.AppendLine();
 
-            sb.AppendLine("== Droga HID (kontroler klawiatury ASUS, VID 0B05) ==");
+            sb.AppendLine("== HID path (ASUS keyboard controller, VID 0B05) ==");
             var errors = new List<string>();
             List<AsusHid.Collection> all;
             try
@@ -86,19 +86,19 @@ namespace Swietlik
             catch (Exception e)
             {
                 all = new List<AsusHid.Collection>();
-                sb.AppendLine("Błąd wyliczania urządzeń: " + e.Message);
+                sb.AppendLine("Can't list devices: " + e.Message);
             }
-            if (all.Count == 0) sb.AppendLine("Nie znalazłem urządzeń HID firmy ASUS.");
+            if (all.Count == 0) sb.AppendLine("No ASUS HID devices found.");
             foreach (var c in all)
             {
-                sb.AppendLine((c.IsTarget ? "[CEL] " : "      ") + c);
-                sb.AppendLine("      " + c.Path);
+                sb.AppendLine((c.IsTarget ? "[TARGET] " : "         ") + c);
+                sb.AppendLine("         " + c.Path);
             }
-            foreach (var e in errors) sb.AppendLine("Błąd: " + e);
-            sb.AppendLine("Celów (raport 0x5A): " + all.Count(c => c.IsTarget));
+            foreach (var e in errors) sb.AppendLine("Error: " + e);
+            sb.AppendLine("Targets (feature report 0x5A): " + all.Count(c => c.IsTarget));
             sb.AppendLine();
 
-            sb.AppendLine("== Usługi ASUS ==");
+            sb.AppendLine("== ASUS services ==");
             try
             {
                 bool any = false;
@@ -110,39 +110,36 @@ namespace Swietlik
                         if (name.IndexOf("asus", StringComparison.OrdinalIgnoreCase) < 0 &&
                             name.IndexOf("armoury", StringComparison.OrdinalIgnoreCase) < 0) continue;
                         any = true;
-                        sb.AppendLine($"{svc.ServiceName} – {svc.DisplayName}: {StatusPl(svc)}");
+                        sb.AppendLine($"{svc.ServiceName} – {svc.DisplayName}: {Status(svc)}");
                     }
                 }
-                if (!any) sb.AppendLine("Brak usług ASUS.");
+                if (!any) sb.AppendLine("No ASUS services.");
             }
             catch (Exception e)
             {
-                sb.AppendLine("Błąd: " + e.Message);
+                sb.AppendLine("Error: " + e.Message);
             }
             sb.AppendLine();
 
-            sb.AppendLine("== Świetlik ==");
-            sb.AppendLine($"Plik: {System.Windows.Forms.Application.ExecutablePath}");
-            sb.AppendLine($"Autostart: {(Autostart.IsEnabled() ? "włączony" : "wyłączony")}");
-            sb.AppendLine($"Ustawienia: poziom {s.Level}, po wybudzeniu {(s.OnWake ? "tak" : "nie")} (okno {s.WakeWindowMin} min), " +
-                          $"zawsze przy pisaniu {(s.AlwaysOnTyping ? "tak" : "nie")}, przerwa {s.IdleSec} s, " +
-                          $"wstrzymany {(s.Paused ? "tak" : "nie")}, droga {s.Method}");
+            sb.AppendLine("== Relumine ==");
+            sb.AppendLine($"File: {System.Windows.Forms.Application.ExecutablePath}");
+            sb.AppendLine($"Start with Windows: {(Autostart.IsEnabled() ? "on" : "off")}");
+            sb.AppendLine($"Settings: level {s.Level}, after wake {OnOff(s.OnWake)} (window {s.WakeWindowMin} min), " +
+                          $"whenever typing {OnOff(s.AlwaysOnTyping)}, pause {s.IdleSec} s, " +
+                          $"paused {OnOff(s.Paused)}, method {s.Method}");
             sb.AppendLine();
-            sb.AppendLine("== Ostatnie wpisy logu ==");
+            sb.AppendLine("== Last log entries ==");
             sb.AppendLine(Log.Tail(60));
             return sb.ToString();
         }
 
-        static string StatusPl(ServiceController svc)
+        static string OnOff(bool b) => b ? "on" : "off";
+
+        static string Status(ServiceController svc)
         {
             try
             {
-                switch (svc.Status)
-                {
-                    case ServiceControllerStatus.Running: return "działa";
-                    case ServiceControllerStatus.Stopped: return "zatrzymana";
-                    default: return svc.Status.ToString();
-                }
+                return svc.Status.ToString();
             }
             catch
             {

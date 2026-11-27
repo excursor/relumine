@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace Swietlik
+namespace Relumine
 {
-    /// <summary>Wywołania Windows API (kernel32, hid, cfgmgr32, user32, wtsapi32).</summary>
+    /// <summary>Windows API calls (kernel32, hid, cfgmgr32, user32, wtsapi32).</summary>
     internal static class Native
     {
         // ---- kernel32 ----
@@ -62,7 +62,7 @@ namespace Swietlik
         public const int HidP_Output = 1;
         public const int HidP_Feature = 2;
 
-        /// <summary>HIDP_BUTTON_CAPS i HIDP_VALUE_CAPS mają po 72 bajty; ReportID leży w bajcie 2.</summary>
+        /// <summary>HIDP_BUTTON_CAPS and HIDP_VALUE_CAPS are both 72 bytes; ReportID is byte 2.</summary>
         public const int HidpCapsSize = 72;
         public const int HidpCapsReportIdOffset = 2;
 
@@ -70,15 +70,15 @@ namespace Swietlik
         public static extern void HidD_GetHidGuid(out Guid hidGuid);
 
         [DllImport("hid.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 bajt), nie BOOL
+        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 byte), not BOOL
         public static extern bool HidD_GetAttributes(SafeFileHandle hidDeviceObject, ref HIDD_ATTRIBUTES attributes);
 
         [DllImport("hid.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 bajt), nie BOOL
+        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 byte), not BOOL
         public static extern bool HidD_GetPreparsedData(SafeFileHandle hidDeviceObject, out IntPtr preparsedData);
 
         [DllImport("hid.dll")]
-        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 bajt), nie BOOL
+        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 byte), not BOOL
         public static extern bool HidD_FreePreparsedData(IntPtr preparsedData);
 
         [DllImport("hid.dll")]
@@ -91,12 +91,12 @@ namespace Swietlik
         public static extern int HidP_GetButtonCaps(int reportType, [Out] byte[] buttonCaps, ref ushort buttonCapsLength, IntPtr preparsedData);
 
         [DllImport("hid.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 bajt), nie BOOL
+        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 byte), not BOOL
         public static extern bool HidD_SetFeature(SafeFileHandle hidDeviceObject, byte[] reportBuffer, int reportBufferLength);
 
-        /// <summary>bufferLength w bajtach.</summary>
+        /// <summary>bufferLength in bytes.</summary>
         [DllImport("hid.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 bajt), nie BOOL
+        [return: MarshalAs(UnmanagedType.U1)] // BOOLEAN (1 byte), not BOOL
         public static extern bool HidD_GetProductString(SafeFileHandle hidDeviceObject, StringBuilder buffer, int bufferLength);
 
         // ---- cfgmgr32 ----
@@ -110,7 +110,7 @@ namespace Swietlik
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, EntryPoint = "CM_Get_Device_Interface_ListW", ExactSpelling = true)]
         public static extern int CM_Get_Device_Interface_List(ref Guid interfaceClassGuid, string pDeviceID, [Out] char[] buffer, int bufferLen, int ulFlags);
 
-        // ---- user32: zasilanie i bezczynność ----
+        // ---- user32: power and idle ----
         public const int WM_POWERBROADCAST = 0x0218;
         public const int PBT_APMSUSPEND = 0x4;
         public const int PBT_APMRESUMESUSPEND = 0x7;
@@ -118,10 +118,10 @@ namespace Swietlik
         public const int PBT_POWERSETTINGCHANGE = 0x8013;
         public const int DEVICE_NOTIFY_WINDOW_HANDLE = 0;
 
-        /// <summary>Ekran: 0 wyłączony, 1 włączony, 2 przyciemniony.</summary>
+        /// <summary>Display: 0 off, 1 on, 2 dimmed.</summary>
         public static readonly Guid GUID_CONSOLE_DISPLAY_STATE = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");
 
-        /// <summary>Klapa: 0 zamknięta, 1 otwarta.</summary>
+        /// <summary>Lid: 0 closed, 1 open.</summary>
         public static readonly Guid GUID_LIDSWITCH_STATE_CHANGE = new Guid("BA3E0F4D-B817-4094-A2D1-D56379E6A0F3");
 
         [DllImport("user32.dll", SetLastError = true)]
@@ -140,14 +140,14 @@ namespace Swietlik
         [DllImport("user32.dll")]
         public static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
 
-        /// <summary>Czas ostatniego dotknięcia klawiatury, touchpada lub myszy (GetTickCount) w tej sesji.</summary>
+        /// <summary>Time of the last keyboard, touchpad or mouse input in this session (GetTickCount).</summary>
         public static uint LastInputTick()
         {
             var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) };
             return GetLastInputInfo(ref info) ? info.dwTime : 0;
         }
 
-        // ---- wtsapi32: blokada / odblokowanie ----
+        // ---- wtsapi32: lock / unlock ----
         public const int WM_WTSSESSION_CHANGE = 0x02B1;
         public const int WTS_SESSION_LOCK = 0x7;
         public const int WTS_SESSION_UNLOCK = 0x8;

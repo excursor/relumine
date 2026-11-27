@@ -4,18 +4,20 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace Swietlik
+namespace Relumine
 {
     internal static class AppPaths
     {
-        /// <summary>%LOCALAPPDATA%\Swietlik – ustawienia, log i raport diagnostyki.</summary>
-        public static readonly string Dir =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Swietlik");
+        public static readonly string LocalAppData =
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        /// <summary>%LOCALAPPDATA%\Relumine – settings, log and diagnostics report.</summary>
+        public static readonly string Dir = Path.Combine(LocalAppData, "Relumine");
 
         public static void Ensure() => Directory.CreateDirectory(Dir);
     }
 
-    /// <summary>Ustawienia w pliku %LOCALAPPDATA%\Swietlik\swietlik.ini (klucz=wartość).</summary>
+    /// <summary>Settings in %LOCALAPPDATA%\Relumine\relumine.ini (key=value).</summary>
     internal sealed class Settings
     {
         public int Level = 2;
@@ -28,18 +30,37 @@ namespace Swietlik
         public bool LearnLevel = true;
         public bool AutostartDone = false;
 
-        public static string FilePath => Path.Combine(AppPaths.Dir, "swietlik.ini");
+        public static string FilePath => Path.Combine(AppPaths.Dir, "relumine.ini");
 
         public static Settings Load(out bool existed)
         {
             var s = new Settings();
             existed = File.Exists(FilePath);
             if (!existed) return s;
+            var values = ReadIni(FilePath);
+            if (values != null)
+                s.Apply(values, "Level", "RestoreOnWake", "WakeWindowMinutes", "AlwaysOnTyping", "IdleSeconds",
+                        "Paused", "Method", "LearnLevel", "AutostartConfigured");
+            return s;
+        }
 
+        /// <summary>Settings of Świetlik, the first (Polish) name of Relumine, stored with Polish keys.</summary>
+        public static Settings LoadLegacy(string path)
+        {
+            var values = ReadIni(path);
+            if (values == null) return null;
+            var s = new Settings();
+            s.Apply(values, "Poziom", "PoWybudzeniu", "OknoPoWybudzeniuMin", "ZawszePrzyPisaniu", "ProgBezczynnosciSek",
+                    "Wstrzymany", "Metoda", "UczPoziomu", "AutostartUstawiony");
+            return s;
+        }
+
+        static Dictionary<string, string> ReadIni(string path)
+        {
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                foreach (var raw in File.ReadAllLines(FilePath))
+                foreach (var raw in File.ReadAllLines(path))
                 {
                     var line = raw.Trim();
                     if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
@@ -47,53 +68,57 @@ namespace Swietlik
                     if (eq <= 0) continue;
                     values[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
                 }
+                return values;
             }
             catch (Exception e)
             {
-                Log.Write("Nie mogę odczytać ustawień, biorę domyślne: " + e.Message);
-                return s;
+                Log.Write($"Can't read settings from {path}, using defaults: {e.Message}");
+                return null;
             }
+        }
 
-            s.Level = Int(values, "Poziom", s.Level, 1, 3);
-            s.OnWake = Bool(values, "PoWybudzeniu", s.OnWake);
-            s.WakeWindowMin = Int(values, "OknoPoWybudzeniuMin", s.WakeWindowMin, 1, 1440);
-            s.AlwaysOnTyping = Bool(values, "ZawszePrzyPisaniu", s.AlwaysOnTyping);
-            s.IdleSec = Int(values, "ProgBezczynnosciSek", s.IdleSec, 1, 600);
-            s.Paused = Bool(values, "Wstrzymany", s.Paused);
-            s.LearnLevel = Bool(values, "UczPoziomu", s.LearnLevel);
-            s.AutostartDone = Bool(values, "AutostartUstawiony", s.AutostartDone);
-            if (values.TryGetValue("Metoda", out var m))
+        void Apply(Dictionary<string, string> v, string level, string onWake, string window, string always,
+                   string idle, string paused, string method, string learn, string autostart)
+        {
+            Level = Int(v, level, Level, 1, 3);
+            OnWake = Bool(v, onWake, OnWake);
+            WakeWindowMin = Int(v, window, WakeWindowMin, 1, 1440);
+            AlwaysOnTyping = Bool(v, always, AlwaysOnTyping);
+            IdleSec = Int(v, idle, IdleSec, 1, 600);
+            Paused = Bool(v, paused, Paused);
+            LearnLevel = Bool(v, learn, LearnLevel);
+            AutostartDone = Bool(v, autostart, AutostartDone);
+            if (v.TryGetValue(method, out var m))
             {
                 m = m.ToLowerInvariant();
-                if (m == "auto" || m == "atk" || m == "hid") s.Method = m;
+                if (m == "auto" || m == "atk" || m == "hid") Method = m;
             }
-            return s;
         }
 
         public void Save()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("; Świetlik – ustawienia. Zmiany z menu w zasobniku zapisują się tu same.");
-            sb.AppendLine("; Po ręcznej edycji uruchom Świetlika ponownie (menu → Zakończ, potem Swietlik.exe).");
+            sb.AppendLine("; Relumine settings. Changes made in the tray menu are saved here automatically.");
+            sb.AppendLine("; After editing this file by hand, restart Relumine (tray menu → Exit, then run Relumine.exe).");
             sb.AppendLine();
-            sb.AppendLine("; Jasność podświetlenia: 1 – niska, 2 – średnia, 3 – wysoka");
-            sb.AppendLine("Poziom=" + Level.ToString(CultureInfo.InvariantCulture));
-            sb.AppendLine("; Zapalaj po wybudzeniu, włączeniu ekranu, otwarciu klapy i odblokowaniu (1/0)");
-            sb.AppendLine("PoWybudzeniu=" + (OnWake ? "1" : "0"));
-            sb.AppendLine("; Przez tyle minut po wybudzeniu pierwsze dotknięcie klawiatury po przerwie znów zapala podświetlenie");
-            sb.AppendLine("OknoPoWybudzeniuMin=" + WakeWindowMin.ToString(CultureInfo.InvariantCulture));
-            sb.AppendLine("; Zapalaj przy każdym dotknięciu klawiatury po przerwie, także długo po wybudzeniu (1/0)");
-            sb.AppendLine("ZawszePrzyPisaniu=" + (AlwaysOnTyping ? "1" : "0"));
-            sb.AppendLine("; Ile sekund bez dotykania klawiatury liczy się jako przerwa");
-            sb.AppendLine("ProgBezczynnosciSek=" + IdleSec.ToString(CultureInfo.InvariantCulture));
-            sb.AppendLine("; Wstrzymany: 1 = nic nie zapalaj");
-            sb.AppendLine("Wstrzymany=" + (Paused ? "1" : "0"));
-            sb.AppendLine("; Droga sterowania: auto (wszystkie dostępne), hid (kontroler klawiatury), atk (sterownik ATKACPI)");
-            sb.AppendLine("Metoda=" + Method);
-            sb.AppendLine("; Zapamiętuj poziom ustawiony klawiszami Fn (tylko gdy działa droga ATK) (1/0)");
-            sb.AppendLine("UczPoziomu=" + (LearnLevel ? "1" : "0"));
-            sb.AppendLine("; Świetlik raz sam włączył start z Windows – dalej decyduje menu (nie zmieniaj)");
-            sb.AppendLine("AutostartUstawiony=" + (AutostartDone ? "1" : "0"));
+            sb.AppendLine("; Backlight brightness: 1 – low, 2 – medium, 3 – high");
+            sb.AppendLine("Level=" + Level.ToString(CultureInfo.InvariantCulture));
+            sb.AppendLine("; Light up after wake, screen on, lid open and unlock (1/0)");
+            sb.AppendLine("RestoreOnWake=" + Flag(OnWake));
+            sb.AppendLine("; For this many minutes after waking, the first touch of the keyboard after a pause lights it up again");
+            sb.AppendLine("WakeWindowMinutes=" + WakeWindowMin.ToString(CultureInfo.InvariantCulture));
+            sb.AppendLine("; Light up on every touch after a pause, also long after waking (1/0)");
+            sb.AppendLine("AlwaysOnTyping=" + Flag(AlwaysOnTyping));
+            sb.AppendLine("; Seconds without touching the keyboard that count as a pause");
+            sb.AppendLine("IdleSeconds=" + IdleSec.ToString(CultureInfo.InvariantCulture));
+            sb.AppendLine("; 1 = don't light anything up");
+            sb.AppendLine("Paused=" + Flag(Paused));
+            sb.AppendLine("; Control path: auto (all available), hid (keyboard controller), atk (ATKACPI driver)");
+            sb.AppendLine("Method=" + Method);
+            sb.AppendLine("; Remember the level set with the Fn keys (only when the ATK path works) (1/0)");
+            sb.AppendLine("LearnLevel=" + Flag(LearnLevel));
+            sb.AppendLine("; Relumine enabled start with Windows once; after that the menu decides (don't change)");
+            sb.AppendLine("AutostartConfigured=" + Flag(AutostartDone));
             try
             {
                 AppPaths.Ensure();
@@ -101,9 +126,11 @@ namespace Swietlik
             }
             catch (Exception e)
             {
-                Log.Write("Nie mogę zapisać ustawień: " + e.Message);
+                Log.Write("Can't save settings: " + e.Message);
             }
         }
+
+        static string Flag(bool b) => b ? "1" : "0";
 
         static int Int(Dictionary<string, string> v, string key, int def, int min, int max)
         {
@@ -115,10 +142,12 @@ namespace Swietlik
         static bool Bool(Dictionary<string, string> v, string key, bool def)
         {
             if (!v.TryGetValue(key, out var s)) return def;
-            s = s.ToLowerInvariant();
-            if (s == "1" || s == "tak" || s == "true") return true;
-            if (s == "0" || s == "nie" || s == "false") return false;
-            return def;
+            switch (s.ToLowerInvariant())
+            {
+                case "1": case "true": case "yes": case "tak": return true;
+                case "0": case "false": case "no": case "nie": return false;
+                default: return def;
+            }
         }
     }
 
@@ -127,7 +156,7 @@ namespace Swietlik
         static readonly object Gate = new object();
         const long MaxBytes = 512 * 1024;
 
-        public static string FilePath => Path.Combine(AppPaths.Dir, "swietlik.log");
+        public static string FilePath => Path.Combine(AppPaths.Dir, "relumine.log");
 
         public static void Write(string message)
         {
@@ -150,7 +179,7 @@ namespace Swietlik
             }
             catch
             {
-                // log nigdy nie może wywrócić aplikacji
+                // logging must never crash the app
             }
         }
 
@@ -160,7 +189,7 @@ namespace Swietlik
             {
                 lock (Gate)
                 {
-                    if (!File.Exists(FilePath)) return "(log jest pusty)";
+                    if (!File.Exists(FilePath)) return "(log is empty)";
                     var all = File.ReadAllLines(FilePath);
                     int from = Math.Max(0, all.Length - lines);
                     return string.Join(Environment.NewLine, all, from, all.Length - from);
@@ -168,7 +197,7 @@ namespace Swietlik
             }
             catch (Exception e)
             {
-                return "(nie mogę odczytać logu: " + e.Message + ")";
+                return "(can't read the log: " + e.Message + ")";
             }
         }
     }

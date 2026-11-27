@@ -1,9 +1,9 @@
-"""Generuje ikony Świetlika (klawisz z ciepłym światełkiem) jako pliki .ico.
+"""Draws the Relumine icons (a key cap with a warm light) and saves them as .ico files.
 
-Użycie: python3 ikony_swietlik.py <katalog_wyjściowy>
-Tworzy swietlik.ico (aktywny) i swietlik-pauza.ico (wstrzymany).
-Małe rozmiary zapisuje jako 32-bitowe DIB (najpewniejsze dla System.Drawing.Icon),
-256 px jako PNG.
+Usage: python3 make_icons.py <output_dir>
+Creates relumine.ico (active) and relumine-paused.ico (paused), plus icons-preview.png.
+Small sizes are stored as 32-bit DIBs (the safest choice for System.Drawing.Icon),
+256 px as PNG. Needs Pillow.
 """
 import io
 import struct
@@ -12,7 +12,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter
 
 SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
-SS = 8  # nadpróbkowanie
+SS = 8  # supersampling
 
 
 def draw(size: int, active: bool) -> Image.Image:
@@ -32,7 +32,7 @@ def draw(size: int, active: bool) -> Image.Image:
         inset = s * 0.15
         d.rounded_rectangle([inset, inset * 0.85, s - inset, s - inset * 1.15], radius=r * 0.7, fill=face)
 
-    # poświata
+    # glow
     glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     g = ImageDraw.Draw(glow)
     cx, cy = s * 0.5, s * 0.5
@@ -58,7 +58,7 @@ def dib_entry(img: Image.Image) -> bytes:
     header = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, 0, 0, 0, 0, 0)
     px = img.convert("RGBA").load()
     rows = []
-    for y in range(h - 1, -1, -1):  # od dołu
+    for y in range(h - 1, -1, -1):  # bottom-up
         row = bytearray()
         for x in range(w):
             r, g, b, a = px[x, y]
@@ -91,14 +91,13 @@ def write_ico(path: str, active: bool) -> None:
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "."
-    write_ico(f"{target}/swietlik.ico", True)
-    write_ico(f"{target}/swietlik-pauza.ico", False)
-    # podgląd do sprawdzenia wzrokiem
+    write_ico(f"{target}/relumine.ico", True)
+    write_ico(f"{target}/relumine-paused.ico", False)
     preview = Image.new("RGBA", (40 + sum(SIZES[:-1]) + 20 * len(SIZES), 2 * 80), (240, 240, 240, 255))
     x = 10
     for sz in SIZES[:-1]:
         preview.alpha_composite(draw(sz, True), (x, 10))
         preview.alpha_composite(draw(sz, False), (x, 90))
         x += sz + 20
-    preview.save(f"{target}/podglad-ikon.png")
+    preview.save(f"{target}/icons-preview.png")
     print("OK")

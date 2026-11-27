@@ -3,13 +3,13 @@ using System.IO;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace Swietlik
+namespace Relumine
 {
-    /// <summary>Start razem z Windows: wpis w HKCU\Software\Microsoft\Windows\CurrentVersion\Run (bez uprawnień administratora).</summary>
+    /// <summary>Start with Windows: a value in HKCU\Software\Microsoft\Windows\CurrentVersion\Run (no admin rights needed).</summary>
     internal static class Autostart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        const string ValueName = "Swietlik";
+        const string ValueName = "Relumine";
 
         static string Command => "\"" + Application.ExecutablePath + "\"";
 
@@ -38,7 +38,26 @@ namespace Swietlik
                 k?.DeleteValue(ValueName, false);
         }
 
-        /// <summary>Gdy plik .exe przeniesiono, poprawia ścieżkę w autostarcie.</summary>
+        /// <summary>Removes another program's autostart value (used for Świetlik). Returns true if it existed.</summary>
+        public static bool RemoveValue(string name)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (k?.GetValue(name) == null) return false;
+                    k.DeleteValue(name, false);
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Write($"Autostart: can't remove {name}: {e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>If Relumine.exe was moved, updates the path in the autostart entry.</summary>
         public static void RefreshPathIfEnabled()
         {
             try
@@ -49,7 +68,7 @@ namespace Swietlik
                     if (k != null && !string.Equals(k.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase))
                     {
                         k.SetValue(ValueName, Command);
-                        Log.Write("Autostart: nowa ścieżka " + Command);
+                        Log.Write("Autostart: new path " + Command);
                     }
                 }
             }
@@ -59,7 +78,7 @@ namespace Swietlik
             }
         }
 
-        /// <summary>Uruchomiono z folderu tymczasowego (np. prosto z wnętrza ZIP) – autostart by nie przetrwał.</summary>
+        /// <summary>Started from a temporary folder (e.g. straight from inside a ZIP) – autostart wouldn't survive.</summary>
         public static bool RunningFromTemp()
         {
             try

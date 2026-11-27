@@ -1,0 +1,47 @@
+name: Release
+
+# Publishing a release on GitHub (e.g. tag v1.1.0) builds Relumine from that tag
+# and attaches Relumine.zip to the release.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          dotnet build Relumine.csproj -c Release -p:Version=$version
+
+      # Code signing (SignPath Foundation) will go here once the project is approved – see CODE_SIGNING.md.
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/Relumine | Out-Null
+          Copy-Item bin/Release/net48/Relumine.exe, bin/Release/net48/Relumine.exe.config, README.md, README.pl.md, LICENSE -Destination out/Relumine/
+          Compress-Archive -Path out/Relumine -DestinationPath out/Relumine.zip -Force
+
+      - name: Attach to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:TAG out/Relumine.zip --clobber

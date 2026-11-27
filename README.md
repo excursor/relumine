@@ -1,85 +1,114 @@
-# Świetlik
+# Relumine
 
-Mała aplikacja w zasobniku Windows dla laptopów ASUS, napisana pod Zenbooka A14 na Snapdragonie. Po wybudzeniu sama zapala podświetlenie klawiatury, więc nie trzeba wciskać Fn + klawisza podświetlenia.
+**Turns your ASUS laptop's keyboard backlight back on after sleep.**
 
-## Skąd problem
+[Polski opis → README.pl.md](README.pl.md)
 
-Kontroler klawiatury ASUS po uśpieniu nie pamięta jasności podświetlenia. Przywraca ją dopiero usługa ASUS działająca w tle, czasem po kilku minutach. Linux ustawia jasność od razu przy wybudzeniu, a Świetlik robi to samo w Windows.
+On some ASUS laptops – notably the Zenbook A14 with Snapdragon – the keyboard backlight stays dark after waking from sleep. Pressing keys doesn't light it up, so you reach for Fn + the backlight key, until an ASUS background service catches up a few minutes later. Linux drivers simply send the brightness again on resume. Relumine does the same on Windows.
 
-## Instalacja
+Relumine started as *Świetlik*, Polish for glow-worm.
 
-1. Wypakuj ZIP do stałego folderu, np. `C:\Narzedzia\Swietlik\`.
-2. Uruchom `Swietlik.exe`. Program nie ma podpisu cyfrowego, więc Windows może pokazać „System Windows ochronił ten komputer”. Wtedy kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
-3. Ikona klawisza ze światełkiem pojawi się w zasobniku obok zegara. Może być schowana pod strzałką ^, skąd możesz ją przeciągnąć na pasek. Świetlik sam dopisze się do autostartu.
+## Features
 
-Program nie potrzebuje uprawnień administratora ani instalowania .NET. Windows 11 ma wbudowany .NET Framework 4.8.1, a na Snapdragonie Świetlik działa natywnie jako aplikacja ARM64.
+- Lights up the keyboard right after waking, turning the screen on, opening the lid and unlocking, then repeats 3 times within 10 seconds, because the ASUS service may switch the backlight off again a moment later.
+- For 15 minutes after waking, the first touch of the keyboard or touchpad after a pause of at least 3 seconds lights it up again.
+- Never reads what you type: it only checks when the keyboard, touchpad or mouse was last used (the Windows `GetLastInputInfo` function). That's also why it works on the lock screen.
+- Does nothing while the lid is closed, so your keyboard won't glow in a bag.
+- Tiny (about 300 KB), no installer, no administrator rights, no network access. Runs natively on ARM64 (Snapdragon) and on x64.
+- English and Polish interface, following the Windows display language.
 
-## Co robi
+## Supported laptops
 
-- Po wybudzeniu, włączeniu ekranu, otwarciu klapy i odblokowaniu ustawia jasność od razu. Potem powtarza to jeszcze 3 razy w ciągu 10 sekund, bo usługa ASUS potrafi chwilę później zgasić podświetlenie.
-- Przez 15 minut po wybudzeniu pierwsze dotknięcie klawiatury lub touchpada po co najmniej 3 sekundach przerwy znów zapala podświetlenie.
-- Nie czyta, co piszesz. Sprawdza tylko, kiedy ostatnio dotknięto klawiatury, touchpada lub myszy (funkcja Windows `GetLastInputInfo`). Dzięki temu działa też na ekranie blokady.
-- Przy zamkniętej klapie nic nie robi, więc klawiatura nie świeci w torbie.
-
-## Menu (prawy przycisk na ikonie)
-
-| Pozycja | Co robi |
+| Laptop | Status |
 |---|---|
-| Zapal teraz | Ustawia jasność od razu. To samo robi dwuklik na ikonie. |
-| Mignij (test) | Gasi podświetlenie i zapala je na pełną jasność, potem wraca do Twojego poziomu. Pokazuje, czy sterowanie działa. |
-| Jasność → 1 / 2 / 3 | Poziom, który Świetlik ustawia: niski, średni albo wysoki. |
-| Zapalaj po wybudzeniu | Główna funkcja, opisana wyżej. Domyślnie włączona. |
-| Zapalaj zawsze przy pisaniu | Zapala przy każdym dotknięciu po przerwie, nie tylko po wybudzeniu. Domyślnie wyłączona, bo cofa też ręczne zgaszenie podświetlenia klawiszem Fn. |
-| Wstrzymaj | Świetlik nic nie zapala, dopóki tego nie odznaczysz. Ikona robi się szara. |
-| Uruchamiaj z Windows | Start razem z Windows (wpis w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
-| Diagnostyka… | Zapisuje raport w `%LOCALAPPDATA%\Swietlik\diagnostyka.txt` i otwiera go w Notatniku. |
-| Otwórz log | Pokazuje, co i kiedy Świetlik zrobił. |
-| Zakończ | Zamyka program. |
+| ASUS Zenbook A14 (Snapdragon X) | Works |
+| Other ASUS laptops whose keyboard controller is an ASUS HID device with report `0x5A` (Zenbook and Vivobook on Snapdragon, ROG keyboards) | Should work |
+| ASUS laptops with the ATKACPI driver (most x86 TUF, Vivobook and Zenbook models) | Should work |
 
-## Ustawienia
+To check your laptop, use **Blink (test)** in the tray menu. Please report the result, with the report from **Diagnostics…**, in [Issues](https://github.com/excursor/relumine/issues).
 
-Ustawienia są w pliku `%LOCALAPPDATA%\Swietlik\swietlik.ini`. Zmiany z menu zapisują się tam same. Po ręcznej edycji pliku zamknij Świetlika i uruchom go ponownie.
+## Install
 
-| Klucz | Domyślnie | Znaczenie |
+1. Download `Relumine.zip` from [Releases](https://github.com/excursor/relumine/releases) and extract it to a permanent folder, e.g. `C:\Tools\Relumine\`.
+2. Run `Relumine.exe`. Until the program is code-signed (see [CODE_SIGNING.md](CODE_SIGNING.md)), Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
+3. A key-cap icon with a warm light appears in the tray next to the clock. It may be hidden under the ^ arrow; you can drag it onto the taskbar. Relumine adds itself to startup.
+
+Windows 10 and 11 already include the .NET Framework that Relumine needs.
+
+## Tray menu (right-click the icon)
+
+| Item | What it does |
+|---|---|
+| Light up now | Sets the brightness right away. Double-clicking the icon does the same. |
+| Blink (test) | Turns the backlight off, then on at full brightness, then back to your level. Shows whether control works on your laptop. |
+| Brightness → 1 / 2 / 3 | The level Relumine sets: low, medium or high. |
+| Light up after wake | The main feature described above. On by default. |
+| Light up whenever I type | Lights up on every touch after a pause, not only after waking. Off by default, because it also undoes switching the backlight off with the Fn key. |
+| Pause | Relumine lights nothing up until you untick it. The icon turns grey. |
+| Start with Windows | Starts with Windows (a value in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
+| Diagnostics… | Saves a report to `%LOCALAPPDATA%\Relumine\diagnostics.txt` and opens it in Notepad. |
+| Open log | Shows what Relumine did and when. |
+| About Relumine… | Version, license and a link to this page. |
+| Exit | Closes the program. |
+
+## Settings
+
+Settings live in `%LOCALAPPDATA%\Relumine\relumine.ini`. Changes made in the menu are saved there automatically. After editing the file by hand, exit Relumine and start it again.
+
+| Key | Default | Meaning |
 |---|---|---|
-| `Poziom` | 2 | Jasność 1–3 |
-| `PoWybudzeniu` | 1 | Zapalaj po wybudzeniu (1/0) |
-| `OknoPoWybudzeniuMin` | 15 | Ile minut po wybudzeniu pilnować klawiatury |
-| `ZawszePrzyPisaniu` | 0 | Zapalaj przy każdym dotknięciu po przerwie (1/0) |
-| `ProgBezczynnosciSek` | 3 | Ile sekund bez dotykania liczy się jako przerwa |
-| `Wstrzymany` | 0 | 1 = nic nie zapalaj |
-| `Metoda` | auto | `auto` (wszystkie dostępne drogi), `hid` albo `atk` |
-| `UczPoziomu` | 1 | Zapamiętuj poziom ustawiony klawiszami Fn (tylko przy drodze ATK) |
+| `Level` | 2 | Brightness 1–3 |
+| `RestoreOnWake` | 1 | Light up after wake (1/0) |
+| `WakeWindowMinutes` | 15 | How many minutes after waking to watch the keyboard |
+| `AlwaysOnTyping` | 0 | Light up on every touch after a pause (1/0) |
+| `IdleSeconds` | 3 | Seconds without touching the keyboard that count as a pause |
+| `Paused` | 0 | 1 = light nothing up |
+| `Method` | auto | `auto` (all available paths), `hid` or `atk` |
+| `LearnLevel` | 1 | Remember the level set with the Fn keys (ATK path only) |
 
-## Gdy nie działa
+## Command line
 
-1. Kliknij „Mignij (test)”. Jeśli podświetlenie mignęło, sterowanie działa i trzeba tylko sprawdzić w logu, kiedy Świetlik zapalał.
-2. Jeśli nic nie mignęło, kliknij „Diagnostyka…”. Raport pokazuje model, wersję Windows, urządzenia HID firmy ASUS, sterownik ATK i stan usług ASUS. Z nim da się ustalić, którędy sterować podświetleniem na tym laptopie.
+- `Relumine.exe --diag` saves the diagnostics report and opens it in Notepad.
+- `Relumine.exe --set 3` sets level 0–3 once and exits. Exit code 0 means the command was sent.
 
-## Jak to działa
+## Troubleshooting
 
-Świetlik wysyła rozkaz jasności dwiema drogami, tymi samymi, których używają sterowniki Linuksa przy wybudzeniu:
+1. Click **Blink (test)**. If the backlight blinked, control works; the log shows when Relumine lit it up.
+2. If nothing blinked, click **Diagnostics…** and attach the report to a new issue. It lists the model, Windows version, ASUS HID devices, the ATK driver and the state of ASUS services – enough to find the right way to control the backlight on your laptop.
 
-- **HID** (Zenbook A14/A16 na Snapdragonie, klawiatury ROG): raport funkcji `5A BA C5 C4 <poziom>` do urządzenia HID firmy ASUS (VID `0B05`) z raportem `0x5A`. To robi linuksowy `hid-asus`.
-- **ATK** (laptopy ASUS z procesorem x86): sterownik `\\.\ATKACPI`, metoda `DEVS` na urządzeniu `0x00050021` z wartością `0x80 | poziom`. To robi linuksowy `asus-wmi`.
+## How it works
 
-Przy `Metoda=auto` Świetlik używa obu dróg, które są dostępne na danym laptopie.
+Relumine sends the brightness command over the same two paths that Linux drivers use on resume:
 
-## Wiersz poleceń
+- **HID** (Zenbook A14/A16 on Snapdragon, ROG keyboards): feature report `5A BA C5 C4 <level>` to an ASUS HID device (VID `0B05`) that has report `0x5A`. This is what Linux `hid-asus` does.
+- **ATK** (ASUS laptops with x86 CPUs): driver `\\.\ATKACPI`, method `DEVS` on device `0x00050021` with value `0x80 | level`. This is what Linux `asus-wmi` does.
 
-- `Swietlik.exe --diag` zapisuje raport diagnostyki i otwiera go w Notatniku.
-- `Swietlik.exe --set 3` jednorazowo ustawia poziom 0–3 i kończy działanie. Kod wyjścia 0 oznacza, że rozkaz poszedł.
+With `Method=auto`, Relumine uses every path available on the laptop.
 
-## Odinstalowanie
+## Privacy
 
-W menu odznacz „Uruchamiaj z Windows” i wybierz „Zakończ”. Potem usuń folder programu i `%LOCALAPPDATA%\Swietlik\`.
+Relumine doesn't connect to the internet and collects no data. It writes only to `%LOCALAPPDATA%\Relumine\` and to its own startup entry. The only web page it ever opens is this project page, and only when you ask for it in the About dialog.
 
-## Budowanie ze źródeł
+## Uninstall
 
-Potrzebny jest .NET SDK 8. Cel to .NET Framework 4.8, więc da się budować także na Linuksie:
+In the menu, untick "Start with Windows" and choose "Exit". Then delete the program folder and `%LOCALAPPDATA%\Relumine\`.
+
+## Building from source
+
+You need the .NET 8 SDK. The target is .NET Framework 4.8, so it also builds on Linux and macOS:
 
 ```
 dotnet build -c Release
 ```
 
-Wynik: `bin\Release\net48\Swietlik.exe`. Ikony generuje skrypt `narzedzia\ikony_swietlik.py` (Python + Pillow).
+The output is `bin\Release\net48\Relumine.exe`. The icons are drawn by `tools\make_icons.py` (Python + Pillow). Releases are built by GitHub Actions from this repository (`.github\workflows\`).
+
+## Credits
+
+The keyboard backlight protocols were learned from the Linux kernel drivers `hid-asus` and `asus-wmi` and from [G-Helper](https://github.com/seerge/g-helper). Relumine is an independent implementation and contains no code from these projects.
+
+## License
+
+[MIT](LICENSE) © 2026 VIGILANE P.S.A.
+
+ASUS, Zenbook, Vivobook, TUF and ROG are trademarks of ASUSTeK Computer Inc. Relumine is not affiliated with or endorsed by ASUS.

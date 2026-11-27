@@ -6,19 +6,19 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace Swietlik
+namespace Relumine
 {
     /// <summary>
-    /// Droga 1: sterownik ASUS System Control Interface (\\.\ATKACPI), metoda DEVS na urządzeniu
-    /// 0x00050021 (podświetlenie klawiatury) – laptopy ASUS z procesorem x86 (TUF, Vivobook, Zenbook).
-    /// To samo robi linuksowy asus-wmi przy wybudzeniu (kbd_led_update: 0x80 | poziom).
+    /// Path 1: the ASUS System Control Interface driver (\\.\ATKACPI), method DEVS on device
+    /// 0x00050021 (keyboard backlight) – ASUS laptops with x86 CPUs (TUF, Vivobook, Zenbook).
+    /// Linux asus-wmi does the same on resume (kbd_led_update: 0x80 | level).
     /// </summary>
     internal static class AsusAtk
     {
         const string DevicePath = @"\\.\ATKACPI";
         const uint IoctlAcpi = 0x0022240C;
-        const uint Dsts = 0x53545344; // "DSTS" – odczyt stanu
-        const uint Devs = 0x53564544; // "DEVS" – ustawienie
+        const uint Dsts = 0x53545344; // "DSTS" – read state
+        const uint Devs = 0x53564544; // "DEVS" – set state
         public const uint KbdBacklight = 0x00050021;
         const uint PresenceBit = 0x00010000;
 
@@ -36,6 +36,7 @@ namespace Swietlik
             return h;
         }
 
+        /// <summary>Input buffer: method id, argument length (8), device id, value – all 32-bit little endian.</summary>
         static uint Call(uint method, uint arg0, uint arg1)
         {
             using (var h = Open())
@@ -52,23 +53,23 @@ namespace Swietlik
             }
         }
 
-        /// <summary>Surowy stan podświetlenia (DSTS). Rzuca Win32Exception, gdy nie ma sterownika.</summary>
+        /// <summary>Raw backlight state (DSTS). Throws Win32Exception when the driver is missing.</summary>
         public static uint ReadRaw() => Call(Dsts, KbdBacklight, 0);
 
         public static bool IsPresent(uint raw) =>
             raw != 0xFFFFFFFE && raw != 0xFFFFFFFF && (raw & PresenceBit) != 0;
 
-        /// <summary>Bity 0–2: poziom 0–3 (jak w asus-wmi).</summary>
+        /// <summary>Bits 0–2: level 0–3 (as in asus-wmi).</summary>
         public static int LevelOf(uint raw) => Math.Min(3, (int)(raw & 0x7F));
 
-        /// <summary>Ustawia poziom 0–3. Zwraca wynik DEVS (1 = OK).</summary>
+        /// <summary>Sets level 0–3. Returns the DEVS result (1 = OK).</summary>
         public static uint SetLevel(int level) => Call(Devs, KbdBacklight, 0x80u | (uint)(level & 0x7F));
     }
 
     /// <summary>
-    /// Droga 2: kontroler klawiatury ASUS widoczny jako urządzenie HID (VID 0B05) z raportem
-    /// funkcji 0x5A – m.in. Zenbook A14/A16 na Snapdragonie (I2C-HID) i klawiatury ROG.
-    /// Rozkaz jasności: 5A BA C5 C4 poziom – ten sam, który wysyła linuksowy hid-asus przy wybudzeniu.
+    /// Path 2: the ASUS keyboard controller seen as a HID device (VID 0B05) with feature report
+    /// 0x5A – e.g. Zenbook A14/A16 on Snapdragon (I2C-HID) and ROG keyboards.
+    /// Brightness command: 5A BA C5 C4 level – the one Linux hid-asus sends on resume.
     /// </summary>
     internal static class AsusHid
     {
@@ -82,22 +83,22 @@ namespace Swietlik
             public ushort UsagePage;
             public ushort Usage;
             public int FeatureLength;
-            public bool HasReport5A;  // raport funkcji (feature) 0x5A – tym sterujemy
-            public bool HasOutput5A;  // tylko do diagnostyki
-            public bool HasInput5A;   // tylko do diagnostyki
+            public bool HasReport5A;  // feature report 0x5A – the one we use
+            public bool HasOutput5A;  // diagnostics only
+            public bool HasInput5A;   // diagnostics only
             public string Product;
 
             public bool IsTarget => HasReport5A && FeatureLength >= 5;
 
-            static string YesNo(bool b) => b ? "tak" : "nie";
+            static string YesNo(bool b) => b ? "yes" : "no";
 
             public override string ToString() =>
-                $"PID {Pid:X4}, użycie {UsagePage:X4}:{Usage:X4}, raport funkcji {FeatureLength} B, " +
-                $"raport 0x5A: funkcja {YesNo(HasReport5A)}, wyjście {YesNo(HasOutput5A)}, wejście {YesNo(HasInput5A)}" +
-                (string.IsNullOrEmpty(Product) ? "" : $", „{Product}”");
+                $"PID {Pid:X4}, usage {UsagePage:X4}:{Usage:X4}, feature report {FeatureLength} B, " +
+                $"report 0x5A: feature {YesNo(HasReport5A)}, output {YesNo(HasOutput5A)}, input {YesNo(HasInput5A)}" +
+                (string.IsNullOrEmpty(Product) ? "" : $", \"{Product}\"");
         }
 
-        /// <summary>Ścieżki wszystkich obecnych interfejsów HID.</summary>
+        /// <summary>Paths of all present HID interfaces.</summary>
         public static List<string> InterfacePaths()
         {
             Native.HidD_GetHidGuid(out Guid hidGuid);
@@ -105,28 +106,28 @@ namespace Swietlik
             {
                 int cr = Native.CM_Get_Device_Interface_List_Size(out int len, ref hidGuid, null, Native.CM_GET_DEVICE_INTERFACE_LIST_PRESENT);
                 if (cr != Native.CR_SUCCESS)
-                    throw new InvalidOperationException("CM_Get_Device_Interface_List_Size: kod " + cr);
+                    throw new InvalidOperationException("CM_Get_Device_Interface_List_Size: code " + cr);
                 var buffer = new char[Math.Max(len, 1)];
                 cr = Native.CM_Get_Device_Interface_List(ref hidGuid, null, buffer, buffer.Length, Native.CM_GET_DEVICE_INTERFACE_LIST_PRESENT);
-                if (cr == Native.CR_BUFFER_SMALL) continue; // lista urosła w międzyczasie
+                if (cr == Native.CR_BUFFER_SMALL) continue; // the list grew in the meantime
                 if (cr != Native.CR_SUCCESS)
-                    throw new InvalidOperationException("CM_Get_Device_Interface_List: kod " + cr);
+                    throw new InvalidOperationException("CM_Get_Device_Interface_List: code " + cr);
 
                 var paths = new List<string>();
                 int start = 0;
                 for (int i = 0; i < buffer.Length; i++)
                 {
                     if (buffer[i] != '\0') continue;
-                    if (i == start) break; // podwójne zero = koniec listy
+                    if (i == start) break; // double zero = end of list
                     paths.Add(new string(buffer, start, i - start));
                     start = i + 1;
                 }
                 return paths;
             }
-            throw new InvalidOperationException("Lista urządzeń HID zmieniała się zbyt często.");
+            throw new InvalidOperationException("The HID device list kept changing.");
         }
 
-        /// <summary>Wszystkie kolekcje HID firmy ASUS z opisem; błędy trafiają do errors (może być null).</summary>
+        /// <summary>All ASUS HID collections with their capabilities; errors go to errors (may be null).</summary>
         public static List<Collection> Scan(List<string> errors)
         {
             var result = new List<Collection>();
@@ -134,7 +135,7 @@ namespace Swietlik
             {
                 try
                 {
-                    // Dostęp 0 wystarcza do odczytu opisu, także dla klawiatur zajętych przez system.
+                    // Access 0 is enough to read the descriptors, even for keyboards owned by the system.
                     using (var h = Native.CreateFile(path, 0, Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE,
                                IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
                     {
@@ -176,7 +177,7 @@ namespace Swietlik
 
         public static List<Collection> Targets(List<string> errors) => Scan(errors).Where(c => c.IsTarget).ToList();
 
-        /// <summary>Czy kolekcja ma raport o identyfikatorze 0x5A danego typu (wejście, wyjście, funkcja).</summary>
+        /// <summary>Does the collection have a report with id 0x5A of the given type (input, output, feature)?</summary>
         static bool HasReport(IntPtr pp, int reportType, ushort valueCaps, ushort buttonCaps)
         {
             if (valueCaps > 0)
@@ -218,7 +219,7 @@ namespace Swietlik
             throw new Win32Exception(err);
         }
 
-        /// <summary>Wysyła rozkaz jasności 5A BA C5 C4 poziom do jednej kolekcji.</summary>
+        /// <summary>Sends the brightness command 5A BA C5 C4 level to one collection.</summary>
         public static void SetLevel(Collection c, int level)
         {
             var buf = new byte[c.FeatureLength];
@@ -235,7 +236,7 @@ namespace Swietlik
         }
     }
 
-    /// <summary>Łączy obie drogi. Bezpieczne do wołania z wielu wątków (operacje idą po kolei).</summary>
+    /// <summary>Combines both paths. Safe to call from several threads (operations run one at a time).</summary>
     internal sealed class Backlight
     {
         readonly object _gate = new object();
@@ -243,7 +244,7 @@ namespace Swietlik
         DateTime _hidCacheUtc;
         volatile bool _hidStale;
 
-        /// <summary>auto (obie drogi), atk albo hid.</summary>
+        /// <summary>auto (both paths), atk or hid.</summary>
         public string Method = "auto";
 
         bool UseAtk => Method != "hid";
@@ -256,8 +257,8 @@ namespace Swietlik
         }
 
         /// <summary>
-        /// Po wybudzeniu urządzenia mogą dostać nowe ścieżki – listę HID zbudujemy od nowa przy
-        /// następnym zapalaniu. Bez blokady, bo woła to wątek okna.
+        /// After waking, devices may get new paths – the HID list is rebuilt on the next update.
+        /// No lock here, because the window thread calls it.
         /// </summary>
         public void InvalidateHid() => _hidStale = true;
 
@@ -286,18 +287,18 @@ namespace Swietlik
                         uint raw = AsusAtk.ReadRaw();
                         if (!AsusAtk.IsPresent(raw))
                         {
-                            parts.Add("ATK: bez podświetlenia");
+                            parts.Add("ATK: no backlight");
                         }
                         else
                         {
                             uint r = AsusAtk.SetLevel(level);
                             ok |= r == 1;
-                            parts.Add(r == 1 ? "ATK OK" : $"ATK wynik 0x{r:X}");
+                            parts.Add(r == 1 ? "ATK OK" : $"ATK result 0x{r:X}");
                         }
                     }
                     catch (Win32Exception e) when (e.NativeErrorCode == 2 || e.NativeErrorCode == 3)
                     {
-                        parts.Add("ATK: brak sterownika");
+                        parts.Add("ATK: no driver");
                     }
                     catch (Exception e)
                     {
@@ -324,8 +325,8 @@ namespace Swietlik
                                 lastError = $"{t.Pid:X4}: {e.Message}";
                             }
                         }
-                        if (targets.Count == 0) parts.Add("HID: brak urządzenia");
-                        else parts.Add($"HID {done}/{targets.Count}" + (lastError != null ? $" (błąd {lastError})" : ""));
+                        if (targets.Count == 0) parts.Add("HID: no device");
+                        else parts.Add($"HID {done}/{targets.Count}" + (lastError != null ? $" (error {lastError})" : ""));
                         if (done < targets.Count || targets.Count == 0) _hidCache = null;
                         ok |= done > 0;
                     }
@@ -340,7 +341,7 @@ namespace Swietlik
             }
         }
 
-        /// <summary>Poziom z ATK (0–3) albo -1, gdy tej drogi nie ma.</summary>
+        /// <summary>Level from ATK (0–3), or -1 when that path isn't available.</summary>
         public int ReadAtkLevel()
         {
             if (!UseAtk) return -1;
@@ -358,7 +359,7 @@ namespace Swietlik
             }
         }
 
-        /// <summary>Krótki opis dostępnych dróg do menu, np. „HID ×1” albo „ATK + HID ×1”.</summary>
+        /// <summary>Short description of the available paths for the menu, e.g. "HID ×1" or "ATK + HID ×1".</summary>
         public string Describe(out bool any)
         {
             var parts = new List<string>();
@@ -372,7 +373,7 @@ namespace Swietlik
                     }
                     catch
                     {
-                        // brak sterownika ATK – normalne na Snapdragonie
+                        // no ATK driver – normal on Snapdragon
                     }
                 }
                 if (UseHid)
@@ -390,7 +391,7 @@ namespace Swietlik
                 }
             }
             any = parts.Count > 0;
-            return any ? string.Join(" + ", parts) : "brak";
+            return any ? string.Join(" + ", parts) : "none";
         }
     }
 }
