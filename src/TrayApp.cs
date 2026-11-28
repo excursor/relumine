@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -81,13 +82,18 @@ namespace Relumine
         int _busy, _pending;
         string _pendingReason;
 
+        /// <summary>What a click on the current notification does (e.g. open Settings → Apps → Startup).</summary>
+        Action _balloonClick;
+
         public TrayApp(Settings settings, bool settingsExisted)
         {
             _s = settings;
             _status = null;
 
-            bool migrated = Legacy.Migrate(_s, settingsExisted);
-            bool firstRun = !settingsExisted && !migrated;
+            // The ZIP version takes over from Świetlik; the Store version takes over the ZIP version's settings.
+            bool migrated = !AppPaths.Packaged && Legacy.Migrate(_s, settingsExisted);
+            bool imported = AppPaths.Packaged && !settingsExisted && ImportZipSettings();
+            bool firstRun = !settingsExisted && !migrated && !imported;
             _backlight.Method = _s.Method;
 
             _iconOn = LoadIcon("Relumine.ico");
@@ -100,6 +106,12 @@ namespace Relumine
 
             _tray = new NotifyIcon { ContextMenuStrip = menu, Icon = _iconOn, Text = "Relumine", Visible = true };
             _tray.DoubleClick += (s, e) => RequestApply("Tray icon double-click", manual: true);
+            _tray.BalloonTipClicked += (s, e) =>
+            {
+                var action = _balloonClick;
+                _balloonClick = null;
+                action?.Invoke();
+            };
 
             _poll = new System.Windows.Forms.Timer { Interval = PollIntervalMs };
             _poll.Tick += (s, e) => PollTick();
@@ -107,10 +119,21 @@ namespace Relumine
             _window = new MessageWindow(OnMessage);
             RegisterNotifications();
 
-            Log.Write($"Relumine {Program.Version} started (process {Program.ProcessArch}), method {_s.Method}, level {_s.Level}");
+            Log.Write($"Relumine {Program.Version} started (process {Program.ProcessArch}" +
+                      (AppPaths.Packaged ? ", Microsoft Store package" : "") + $"), method {_s.Method}, level {_s.Level}");
             if (firstRun) _s.Save();
 
-            if (Autostart.RunningFromTemp())
+            if (AppPaths.Packaged)
+            {
+                // Windows starts the Store version through the package's StartupTask (Settings → Apps → Startup).
+                if (Autostart.ZipVersionStartsWithWindows())
+                    Balloon(_t.ZipAutostartTitle, _t.ZipAutostartText, ToolTipIcon.Info, Autostart.OpenStartupSettings);
+                else if (imported)
+                    Balloon(_t.ImportedTitle, _t.ImportedText, ToolTipIcon.Info);
+                else if (firstRun)
+                    Balloon(_t.RunningTitle, _t.RunningTextStore, ToolTipIcon.Info);
+            }
+            else if (Autostart.RunningFromTemp())
             {
                 Balloon(_t.TempTitle, _t.TempText, ToolTipIcon.Warning);
             }
@@ -207,6 +230,24 @@ namespace Relumine
                 if (code == Native.WTS_SESSION_UNLOCK) OnWake("Unlocked");
                 else if (code == Native.WTS_SESSION_LOCK) Log.Write("Locked");
             }
+            else if (m.Msg == Program.AlreadyRunningMessage && m.Msg != 0)
+            {
+                // Someone started Relumine again (e.g. from the Start menu) – show where we are.
+                Log.Write("Started again – already running");
+                Balloon(_t.AlreadyRunningTitle, _t.AlreadyRunningText, ToolTipIcon.Info);
+            }
+        }
+
+        /// <summary>Store version, first start: takes over the ZIP version's settings, if it has any.</summary>
+        bool ImportZipSettings()
+        {
+            var zip = Settings.LoadFrom(Path.Combine(AppPaths.ZipDir, "relumine.ini"));
+            if (zip == null) return false;
+            _s.CopyChoicesFrom(zip);
+            _s.AutostartDone = true;
+            _s.Save();
+            Log.Write($"Imported the ZIP version's settings (level {_s.Level})");
+            return true;
         }
 
         void OnPowerSetting(IntPtr p)
@@ -417,7 +458,9 @@ namespace Relumine
                 SaveAndRefresh();
                 StartPolling();
             });
-            _miAutostart = new ToolStripMenuItem(_t.StartWithWindows, null, (s, e) => ToggleAutostart());
+            _miAutostart = Autostart.ManagedByWindows
+                ? new ToolStripMenuItem(_t.StartWithWindowsStore, null, (s, e) => Autostart.OpenStartupSettings())
+                : new ToolStripMenuItem(_t.StartWithWindows, null, (s, e) => ToggleAutostart());
             var miDiag = new ToolStripMenuItem(_t.Diagnostics, null, (s, e) => ShowDiagnostics());
             var miLog = new ToolStripMenuItem(_t.OpenLog, null, (s, e) => Program.OpenInNotepad(Log.FilePath));
             var miAbout = new ToolStripMenuItem(_t.About, null, (s, e) => ShowAbout());
@@ -512,7 +555,7 @@ namespace Relumine
             _miOnWake.Checked = _s.OnWake;
             _miAlways.Checked = _s.AlwaysOnTyping;
             _miPause.Checked = _s.Paused;
-            _miAutostart.Checked = Autostart.IsEnabled();
+            _miAutostart.Checked = !Autostart.ManagedByWindows && Autostart.IsEnabled();
 
             if (_tray == null) return;
             _tray.Icon = _s.Paused ? _iconPaused : _iconOn;
@@ -522,9 +565,10 @@ namespace Relumine
             _tray.Text = Truncate(tip, 63);
         }
 
-        void Balloon(string title, string text, ToolTipIcon icon)
+        void Balloon(string title, string text, ToolTipIcon icon, Action onClick = null)
         {
             if (_tray == null) return;
+            _balloonClick = onClick;
             _tray.BalloonTipTitle = Truncate(title, 63);
             _tray.BalloonTipText = Truncate(text, 255);
             _tray.BalloonTipIcon = icon;

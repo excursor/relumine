@@ -26,9 +26,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out/Relumine | Out-Null
-          Copy-Item bin/Release/net48/Relumine.exe, bin/Release/net48/Relumine.exe.config, README.md, README.pl.md, LICENSE -Destination out/Relumine/
+          Copy-Item bin/Release/net48/Relumine.exe, bin/Release/net48/Relumine.exe.config, README.md, README.pl.md, PRIVACY.md, LICENSE -Destination out/Relumine/
 
       - uses: actions/upload-artifact@v4
         with:
           name: Relumine
           path: out/Relumine/
+
+      # Microsoft Store version: MSIX bundle for Partner Center (the Store signs it) and an unsigned test copy.
+      - name: MSIX
+        shell: pwsh
+        run: ./packaging/build-msix.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Relumine-msix
+          path: |
+            out/msix/*.msixbundle
+            out/msix/Relumine-msix-test.zip

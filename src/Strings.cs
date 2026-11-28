@@ -16,13 +16,15 @@ namespace Relumine
         // menu
         public string StatusChecking, StatusFmt, StatusNone;
         public string ApplyNow, TestBlink, Brightness, Level1, Level2, Level3;
-        public string OnWake, AlwaysOnTyping, Pause, StartWithWindows, Diagnostics, OpenLog, About, Exit;
+        public string OnWake, AlwaysOnTyping, Pause, StartWithWindows, StartWithWindowsStore, Diagnostics, OpenLog, About, Exit;
 
         // tray tooltip (max 63 characters)
         public string TipLevelFmt, TipPaused, TipNoControl;
 
         // notifications
-        public string RunningTitle, RunningText;
+        public string RunningTitle, RunningText, RunningTextStore;
+        public string AlreadyRunningTitle, AlreadyRunningText;
+        public string ImportedTitle, ImportedText, ZipAutostartTitle, ZipAutostartText;
         public string TempTitle, TempText;
         public string ExtractFirstTitle, ExtractFirstText;
         public string NoControlTitle, NoControlText;
@@ -30,7 +32,7 @@ namespace Relumine
         public string MigratedTitle, MigratedText;
 
         // dialogs
-        public string AlreadyRunning, Help, AboutFmt;
+        public string AlreadyRunning, HelpFmt, AboutFmt;
 
         static Strings English() => new Strings
         {
@@ -47,6 +49,7 @@ namespace Relumine
             AlwaysOnTyping = "Light up whenever I type",
             Pause = "Pause",
             StartWithWindows = "Start with Windows",
+            StartWithWindowsStore = "Start with Windows…",
             Diagnostics = "Diagnostics…",
             OpenLog = "Open log",
             About = "About Relumine…",
@@ -58,6 +61,13 @@ namespace Relumine
 
             RunningTitle = "Relumine is running",
             RunningText = "Its icon is in the tray next to the clock. When your laptop wakes up, Relumine turns the keyboard backlight back on. It starts with Windows.",
+            RunningTextStore = "Its icon is in the tray next to the clock. When your laptop wakes up, Relumine turns the keyboard backlight back on. It starts with Windows – you can change that in Settings → Apps → Startup.",
+            AlreadyRunningTitle = "Relumine is already running",
+            AlreadyRunningText = "This is its icon. Right-click it for the menu.",
+            ImportedTitle = "Settings taken over",
+            ImportedText = "Relumine from the Microsoft Store took over the settings of the ZIP version.",
+            ZipAutostartTitle = "Turn off the old Relumine at startup",
+            ZipAutostartText = "The ZIP version of Relumine also starts with Windows. Click here and turn it off in Settings → Apps → Startup, then delete its folder.",
             TempTitle = "Started from a temporary folder",
             TempText = @"Extract Relumine from the ZIP to a permanent folder, e.g. C:\Tools\Relumine\, and run it from there – otherwise it can't start with Windows.",
             ExtractFirstTitle = "Extract Relumine first",
@@ -72,11 +82,11 @@ namespace Relumine
             MigratedText = "Relumine took over Świetlik's settings and autostart and closed the old version. You can delete Świetlik's folder.",
 
             AlreadyRunning = "Relumine is already running – its icon is in the tray next to the clock.",
-            Help = "Relumine – turns the ASUS keyboard backlight back on after sleep.\n\n" +
+            HelpFmt = "Relumine – turns the ASUS keyboard backlight back on after sleep.\n\n" +
                    "Relumine.exe – runs in the tray\n" +
                    "Relumine.exe --diag – saves a diagnostics report and opens it in Notepad\n" +
                    "Relumine.exe --set N – sets level N (0–3) once and exits\n\n" +
-                   "Settings and log: %LOCALAPPDATA%\\Relumine\\",
+                   "Settings and log: {0}",
             AboutFmt = "Relumine {0}\nTurns the ASUS keyboard backlight back on after sleep.\n\n" +
                        "© 2026 VIGILANE P.S.A.\nFree and open source (MIT License).\n{1}\n\nOpen the project page?",
         };
@@ -96,6 +106,7 @@ namespace Relumine
             AlwaysOnTyping = "Zapalaj zawsze przy pisaniu",
             Pause = "Wstrzymaj",
             StartWithWindows = "Uruchamiaj z Windows",
+            StartWithWindowsStore = "Uruchamiaj z Windows…",
             Diagnostics = "Diagnostyka…",
             OpenLog = "Otwórz log",
             About = "O programie Relumine…",
@@ -107,6 +118,13 @@ namespace Relumine
 
             RunningTitle = "Relumine działa",
             RunningText = "Ikona jest w zasobniku obok zegara. Po wybudzeniu laptopa Relumine sam zapali podświetlenie klawiatury. Startuje razem z Windows.",
+            RunningTextStore = "Ikona jest w zasobniku obok zegara. Po wybudzeniu laptopa Relumine sam zapali podświetlenie klawiatury. Startuje razem z Windows – możesz to zmienić w Ustawieniach → Aplikacje → Uruchamianie.",
+            AlreadyRunningTitle = "Relumine już działa",
+            AlreadyRunningText = "To jego ikona. Kliknij ją prawym przyciskiem, żeby otworzyć menu.",
+            ImportedTitle = "Ustawienia przeniesione",
+            ImportedText = "Relumine ze Sklepu Microsoft przejął ustawienia wersji z pliku ZIP.",
+            ZipAutostartTitle = "Wyłącz autostart starej wersji",
+            ZipAutostartText = "Relumine z pliku ZIP też startuje z Windows. Kliknij tutaj i wyłącz go w Ustawieniach → Aplikacje → Uruchamianie, a potem usuń jego folder.",
             TempTitle = "Uruchomiono z folderu tymczasowego",
             TempText = @"Wypakuj Relumine z ZIP do stałego folderu, np. C:\Narzedzia\Relumine\, i uruchom go stamtąd – inaczej nie wystartuje z Windows.",
             ExtractFirstTitle = "Najpierw wypakuj Relumine",
@@ -121,11 +139,11 @@ namespace Relumine
             MigratedText = "Relumine przejął ustawienia i autostart Świetlika i zamknął starą wersję. Folder Świetlika możesz usunąć.",
 
             AlreadyRunning = "Relumine już działa – jego ikona jest w zasobniku obok zegara.",
-            Help = "Relumine – zapala podświetlenie klawiatury ASUS po wybudzeniu.\n\n" +
+            HelpFmt = "Relumine – zapala podświetlenie klawiatury ASUS po wybudzeniu.\n\n" +
                    "Relumine.exe – uruchamia program w zasobniku\n" +
                    "Relumine.exe --diag – zapisuje raport diagnostyki i otwiera go w Notatniku\n" +
                    "Relumine.exe --set N – jednorazowo ustawia poziom N (0–3) i kończy\n\n" +
-                   "Ustawienia i log: %LOCALAPPDATA%\\Relumine\\",
+                   "Ustawienia i log: {0}",
             AboutFmt = "Relumine {0}\nZapala podświetlenie klawiatury ASUS po wybudzeniu.\n\n" +
                        "© 2026 VIGILANE P.S.A.\nDarmowy program o otwartym kodzie (licencja MIT).\n{1}\n\nOtworzyć stronę projektu?",
         };

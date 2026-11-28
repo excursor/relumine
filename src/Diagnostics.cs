@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace Relumine
 {
-    /// <summary>Report in %LOCALAPPDATA%\Relumine\diagnostics.txt – read-only, changes nothing.</summary>
+    /// <summary>Report diagnostics.txt in <see cref="AppPaths.Dir"/> – read-only, changes nothing.</summary>
     internal static class Diagnostics
     {
         const string Bios = @"HARDWARE\DESCRIPTION\System\BIOS";
@@ -123,7 +123,11 @@ namespace Relumine
 
             sb.AppendLine("== Relumine ==");
             sb.AppendLine($"File: {System.Windows.Forms.Application.ExecutablePath}");
-            sb.AppendLine($"Start with Windows: {(Autostart.IsEnabled() ? "on" : "off")}");
+            sb.AppendLine("Edition: " + (AppPaths.Packaged ? "Microsoft Store, package " + AppPaths.PackageFamilyName : "ZIP"));
+            sb.AppendLine("Data folder: " + AppPaths.Dir);
+            sb.AppendLine("Start with Windows: " + (Autostart.ManagedByWindows
+                ? "managed by Windows (Settings → Apps → Startup)" + (Autostart.ZipVersionStartsWithWindows() ? "; the ZIP version also starts with Windows" : "")
+                : Autostart.IsEnabled() ? "on" : "off"));
             sb.AppendLine($"Settings: level {s.Level}, after wake {OnOff(s.OnWake)} (window {s.WakeWindowMin} min), " +
                           $"whenever typing {OnOff(s.AlwaysOnTyping)}, pause {s.IdleSec} s, " +
                           $"paused {OnOff(s.Paused)}, method {s.Method}");

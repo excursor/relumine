@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest of the Microsoft Store version of Relumine.
+  packaging/build-msix.ps1 fills in the __TOKENS__: the identity from packaging/identity.json
+  (the values Partner Center reserved for the app), the version from Relumine.csproj and the
+  processor architecture. Relumine.exe is AnyCPU, so the x64 and ARM64 packages hold the same file.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+
+  <Identity Name="__NAME__" Publisher="__PUBLISHER__" Version="__VERSION__" ProcessorArchitecture="__ARCH__" />
+
+  <Properties>
+    <DisplayName>__DISPLAY_NAME__</DisplayName>
+    <PublisherDisplayName>__PUBLISHER_DISPLAY_NAME__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Turns the ASUS keyboard backlight back on after sleep.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="pl-pl" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Relumine" Executable="Relumine.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="__DISPLAY_NAME__"
+        Description="Turns the ASUS keyboard backlight back on after sleep."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Start with Windows. On by default after the first launch; the user switches it in Settings → Apps → Startup. -->
+        <desktop:Extension Category="windows.startupTask" Executable="Relumine.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="RelumineStartup" Enabled="true" DisplayName="__DISPLAY_NAME__" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A Win32 (WinForms) app: talks to the ASUS keyboard controller through the HID API and the ATKACPI driver. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

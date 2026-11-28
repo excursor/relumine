@@ -29,9 +29,15 @@ To check your laptop, use **Blink (test)** in the tray menu. Please report the r
 
 ## Install
 
+A **Microsoft Store** version is on its way. Microsoft signs it, so Windows won't warn when you install it, and the Store keeps it up to date.
+
+Until then, or if you prefer a portable copy, use the ZIP from GitHub:
+
 1. Download `Relumine.zip` from [Releases](https://github.com/excursor/relumine/releases) and extract it to a permanent folder, e.g. `C:\Tools\Relumine\`.
-2. Run `Relumine.exe`. Until the program is code-signed (see the [Code signing policy](CODE_SIGNING.md)), Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
+2. Run `Relumine.exe`. The ZIP version isn't code-signed (see the [Code signing policy](CODE_SIGNING.md)), so Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
 3. A key-cap icon with a warm light appears in the tray next to the clock. It may be hidden under the ^ arrow; you can drag it onto the taskbar. Relumine adds itself to startup.
+
+Moving from the ZIP to the Store version: the Store version takes over your settings on its first start. Then turn the ZIP version off in Settings → Apps → Startup (Relumine reminds you) and delete its folder.
 
 Windows 10 and 11 already include the .NET Framework that Relumine needs.
 
@@ -45,15 +51,15 @@ Windows 10 and 11 already include the .NET Framework that Relumine needs.
 | Light up after wake | The main feature described above. On by default. |
 | Light up whenever I type | Lights up on every touch after a pause, not only after waking. Off by default, because it also undoes switching the backlight off with the Fn key. |
 | Pause | Relumine lights nothing up until you untick it. The icon turns grey. |
-| Start with Windows | Starts with Windows (a value in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
-| Diagnostics… | Saves a report to `%LOCALAPPDATA%\Relumine\diagnostics.txt` and opens it in Notepad. |
+| Start with Windows | ZIP version: a tick that adds a value to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Store version: opens Settings → Apps → Startup, where Windows keeps the switch. |
+| Diagnostics… | Saves a report, `diagnostics.txt`, to the settings folder and opens it in Notepad. |
 | Open log | Shows what Relumine did and when. |
 | About Relumine… | Version, license and a link to this page. |
 | Exit | Closes the program. |
 
 ## Settings
 
-Settings live in `%LOCALAPPDATA%\Relumine\relumine.ini`. Changes made in the menu are saved there automatically. After editing the file by hand, exit Relumine and start it again.
+Settings live in `relumine.ini`: in `%LOCALAPPDATA%\Relumine\` (ZIP version) or in the app's own data folder, `%LOCALAPPDATA%\Packages\…Relumine…\LocalState\` (Store version; Diagnostics shows the exact path). Changes made in the menu are saved there automatically. After editing the file by hand, exit Relumine and start it again.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -87,15 +93,17 @@ With `Method=auto`, Relumine uses every path available on the laptop.
 
 ## Privacy
 
-Relumine doesn't connect to the internet and collects no data. It writes only to `%LOCALAPPDATA%\Relumine\` and to its own startup entry. The only web page it ever opens is this project page, and only when you ask for it in the About dialog.
+Relumine doesn't connect to the internet and collects no data. It writes only to its settings folder and to its own startup entry. The only web page it ever opens is this project page, and only when you ask for it in the About dialog. Details: [Privacy](PRIVACY.md).
 
 ## Code signing policy
 
-Windows releases are built by GitHub Actions from this public repository, and every signing request is approved manually. Relumine is applying for free code signing from the SignPath Foundation; once approved: Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Team roles and the privacy statement are in the [Code signing policy](CODE_SIGNING.md).
+All Windows builds are made by GitHub Actions from this public repository. The Microsoft Store version is signed by Microsoft. `Relumine.zip` from Releases isn't code-signed: in November 2026 the SignPath Foundation declined to sign it because the project is still new, and we may apply again once it's better known. Team roles and the privacy statement are in the [Code signing policy](CODE_SIGNING.md).
 
 ## Uninstall
 
-In the menu, untick "Start with Windows" and choose "Exit". Then delete the program folder and `%LOCALAPPDATA%\Relumine\`.
+Store version: uninstall it like any other app (Settings → Apps → Installed apps); its settings go with it.
+
+ZIP version: in the menu, untick "Start with Windows" and choose "Exit". Then delete the program folder and `%LOCALAPPDATA%\Relumine\`.
 
 ## Building from source
 
@@ -105,7 +113,7 @@ You need the .NET 8 SDK. The target is .NET Framework 4.8, so it also builds on 
 dotnet build -c Release
 ```
 
-The output is `bin\Release\net48\Relumine.exe`. The icons are drawn by `tools\make_icons.py` (Python + Pillow). Releases are built by GitHub Actions from this repository (`.github\workflows\`).
+The output is `bin\Release\net48\Relumine.exe`. The icons are drawn by `tools\make_icons.py` (Python + Pillow). The Microsoft Store package (MSIX, x64 and ARM64) is made by `packaging\build-msix.ps1` on Windows with the Windows SDK. Releases and Store packages are built by GitHub Actions from this repository (`.github\workflows\`).
 
 ## Credits
 

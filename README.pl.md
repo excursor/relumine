@@ -29,9 +29,15 @@ Program powstał jako *Świetlik*.
 
 ## Instalacja
 
+Przygotowujemy wersję ze **Sklepu Microsoft**. Podpisuje ją Microsoft, więc Windows nie ostrzega przy instalacji, a Sklep sam ją aktualizuje.
+
+Do tego czasu, albo jeśli wolisz wersję przenośną, użyj pliku ZIP z GitHuba:
+
 1. Pobierz `Relumine.zip` z [Releases](https://github.com/excursor/relumine/releases) i wypakuj do stałego folderu, np. `C:\Narzedzia\Relumine\`.
-2. Uruchom `Relumine.exe`. Dopóki program nie ma podpisu cyfrowego (zob. [Code signing policy](CODE_SIGNING.md)), Windows może pokazać „System Windows ochronił ten komputer”. Wtedy kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
+2. Uruchom `Relumine.exe`. Wersja z ZIP-a nie ma podpisu cyfrowego (zob. [Code signing policy](CODE_SIGNING.md)), więc Windows może pokazać „System Windows ochronił ten komputer”. Wtedy kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
 3. Ikona klawisza ze światełkiem pojawi się w zasobniku obok zegara. Może być schowana pod strzałką ^, skąd możesz ją przeciągnąć na pasek. Relumine sam dopisze się do autostartu.
+
+Przejście z ZIP-a na wersję ze Sklepu: przy pierwszym uruchomieniu wersja ze Sklepu przejmie Twoje ustawienia. Potem wyłącz wersję z ZIP-a w Ustawieniach → Aplikacje → Uruchamianie (Relumine Ci o tym przypomni) i usuń jej folder.
 
 Jeśli wcześniej działał Świetlik, Relumine zamknie go, przejmie jego ustawienia i autostart. Folder Świetlika i `%LOCALAPPDATA%\Swietlik\` możesz potem usunąć.
 
@@ -47,15 +53,15 @@ Windows 10 i 11 mają już .NET Framework, którego potrzebuje Relumine.
 | Zapalaj po wybudzeniu | Główna funkcja, opisana wyżej. Domyślnie włączona. |
 | Zapalaj zawsze przy pisaniu | Zapala przy każdym dotknięciu po przerwie, nie tylko po wybudzeniu. Domyślnie wyłączona, bo cofa też ręczne zgaszenie podświetlenia klawiszem Fn. |
 | Wstrzymaj | Relumine nic nie zapala, dopóki tego nie odznaczysz. Ikona robi się szara. |
-| Uruchamiaj z Windows | Start razem z Windows (wpis w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
-| Diagnostyka… | Zapisuje raport w `%LOCALAPPDATA%\Relumine\diagnostics.txt` i otwiera go w Notatniku. |
+| Uruchamiaj z Windows | Wersja z ZIP-a: zaznaczenie dopisuje wpis w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Wersja ze Sklepu: otwiera Ustawienia → Aplikacje → Uruchamianie, gdzie Windows trzyma ten przełącznik. |
+| Diagnostyka… | Zapisuje raport `diagnostics.txt` w folderze ustawień i otwiera go w Notatniku. |
 | Otwórz log | Pokazuje, co i kiedy Relumine zrobił. |
 | O programie Relumine… | Wersja, licencja i odnośnik do tej strony. |
 | Zakończ | Zamyka program. |
 
 ## Ustawienia
 
-Ustawienia są w pliku `%LOCALAPPDATA%\Relumine\relumine.ini`. Zmiany z menu zapisują się tam same. Po ręcznej edycji pliku zamknij Relumine i uruchom go ponownie.
+Ustawienia są w pliku `relumine.ini`: w `%LOCALAPPDATA%\Relumine\` (wersja z ZIP-a) albo we własnym folderze danych aplikacji, `%LOCALAPPDATA%\Packages\…Relumine…\LocalState\` (wersja ze Sklepu; dokładną ścieżkę pokazuje Diagnostyka). Zmiany z menu zapisują się tam same. Po ręcznej edycji pliku zamknij Relumine i uruchom go ponownie.
 
 | Klucz | Domyślnie | Znaczenie |
 |---|---|---|
@@ -89,15 +95,17 @@ Przy `Method=auto` Relumine używa wszystkich dróg dostępnych na danym laptopi
 
 ## Prywatność
 
-Relumine nie łączy się z internetem i nie zbiera danych. Zapisuje tylko w `%LOCALAPPDATA%\Relumine\` i we własnym wpisie autostartu. Jedyna strona, jaką otwiera, to strona projektu, i to tylko na Twoją prośbę w oknie „O programie”.
+Relumine nie łączy się z internetem i nie zbiera danych. Zapisuje tylko w swoim folderze ustawień i we własnym wpisie autostartu. Jedyna strona, jaką otwiera, to strona projektu, i to tylko na Twoją prośbę w oknie „O programie”. Szczegóły: [Privacy](PRIVACY.md).
 
 ## Podpis cyfrowy (Code signing policy)
 
-Wydania dla Windows buduje GitHub Actions z tego publicznego repozytorium, a każdy podpis zatwierdza się ręcznie. Relumine ubiega się o darmowy podpis w SignPath Foundation; po akceptacji: Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Role w zespole i oświadczenie o prywatności są w [Code signing policy](CODE_SIGNING.md).
+Wszystkie wersje dla Windows buduje GitHub Actions z tego publicznego repozytorium. Wersję ze Sklepu Microsoft podpisuje Microsoft. `Relumine.zip` z Releases nie ma podpisu: w listopadzie 2026 SignPath Foundation odmówiła podpisu, bo projekt jest jeszcze nowy; możemy złożyć wniosek ponownie, gdy będzie bardziej znany. Role w zespole i oświadczenie o prywatności są w [Code signing policy](CODE_SIGNING.md).
 
 ## Odinstalowanie
 
-W menu odznacz „Uruchamiaj z Windows” i wybierz „Zakończ”. Potem usuń folder programu i `%LOCALAPPDATA%\Relumine\`.
+Wersja ze Sklepu: odinstaluj ją jak każdą aplikację (Ustawienia → Aplikacje → Zainstalowane aplikacje); jej ustawienia znikną razem z nią.
+
+Wersja z ZIP-a: w menu odznacz „Uruchamiaj z Windows” i wybierz „Zakończ”. Potem usuń folder programu i `%LOCALAPPDATA%\Relumine\`.
 
 ## Budowanie ze źródeł
 
@@ -107,7 +115,7 @@ Potrzebny jest .NET SDK 8. Cel to .NET Framework 4.8, więc da się budować tak
 dotnet build -c Release
 ```
 
-Wynik: `bin\Release\net48\Relumine.exe`. Ikony rysuje `tools\make_icons.py` (Python + Pillow). Wydania buduje GitHub Actions z tego repozytorium (`.github\workflows\`).
+Wynik: `bin\Release\net48\Relumine.exe`. Ikony rysuje `tools\make_icons.py` (Python + Pillow). Paczkę do Sklepu Microsoft (MSIX, x64 i ARM64) robi `packaging\build-msix.ps1` na Windows z Windows SDK. Wydania i paczki do Sklepu buduje GitHub Actions z tego repozytorium (`.github\workflows\`).
 
 ## Podziękowania
 

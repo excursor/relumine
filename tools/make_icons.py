@@ -1,7 +1,9 @@
 """Draws the Relumine icons (a key cap with a warm light) and saves them as .ico files.
 
-Usage: python3 make_icons.py <output_dir>
+Usage: python3 make_icons.py <output_dir> [<package_assets_dir>]
 Creates relumine.ico (active) and relumine-paused.ico (paused), plus icons-preview.png.
+With a second folder, also writes the PNG logos of the MSIX package (Microsoft Store version)
+and a 300 px logo for the Store listing.
 Small sizes are stored as 32-bit DIBs (the safest choice for System.Drawing.Icon),
 256 px as PNG. Needs Pillow.
 """
@@ -89,8 +91,29 @@ def write_ico(path: str, active: bool) -> None:
         f.write(out)
 
 
+def write_png(path: str, size: int, icon: int) -> None:
+    """Icon of `icon` px centred on a transparent square of `size` px."""
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    off = (size - icon) // 2
+    canvas.alpha_composite(draw(icon, True), (off, off))
+    canvas.save(path)
+
+
+# MSIX logos (plain names, scale 100 – no resources.pri needed) and the Store listing logo.
+PACKAGE_PNGS = [
+    ("StoreLogo.png", 50, 50),
+    ("Square44x44Logo.png", 44, 44),
+    ("Square150x150Logo.png", 150, 100),
+]
+
+
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "."
+    if len(sys.argv) > 2:
+        assets = sys.argv[2]
+        for name, size, icon in PACKAGE_PNGS:
+            write_png(f"{assets}/{name}", size, icon)
+        write_png(f"{assets}/../store/StoreListingLogo-300.png", 300, 300)
     write_ico(f"{target}/relumine.ico", True)
     write_ico(f"{target}/relumine-paused.ico", False)
     preview = Image.new("RGBA", (40 + sum(SIZES[:-1]) + 20 * len(SIZES), 2 * 80), (240, 240, 240, 255))

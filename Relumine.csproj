@@ -16,7 +16,7 @@
     <RootNamespace>Relumine</RootNamespace>
     <ApplicationIcon>assets\relumine.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Relumine</Product>
     <AssemblyTitle>Relumine – keyboard backlight after sleep</AssemblyTitle>
     <Description>Turns the ASUS laptop keyboard backlight back on after sleep.</Description>

@@ -11,13 +11,44 @@ namespace Relumine
         public static readonly string LocalAppData =
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-        /// <summary>%LOCALAPPDATA%\Relumine – settings, log and diagnostics report.</summary>
-        public static readonly string Dir = Path.Combine(LocalAppData, "Relumine");
+        /// <summary>Package family name when Relumine runs from its MSIX package (Microsoft Store), otherwise null.</summary>
+        public static readonly string PackageFamilyName = GetPackageFamilyName();
+
+        /// <summary>The Microsoft Store (MSIX) version.</summary>
+        public static bool Packaged => PackageFamilyName != null;
+
+        /// <summary>Folder of the ZIP version: %LOCALAPPDATA%\Relumine.</summary>
+        public static readonly string ZipDir = Path.Combine(LocalAppData, "Relumine");
+
+        /// <summary>
+        /// Settings, log and diagnostics report. The ZIP version uses %LOCALAPPDATA%\Relumine. The Store version
+        /// uses its package's LocalState folder: Windows would redirect its writes to %LOCALAPPDATA%\Relumine into
+        /// a private copy that Notepad can't see, while this real path works for both.
+        /// </summary>
+        public static readonly string Dir = Packaged
+            ? Path.Combine(LocalAppData, "Packages", PackageFamilyName, "LocalState")
+            : ZipDir;
 
         public static void Ensure() => Directory.CreateDirectory(Dir);
+
+        static string GetPackageFamilyName()
+        {
+            try
+            {
+                int length = 0;
+                if (Native.GetCurrentPackageFamilyName(ref length, null) != Native.ERROR_INSUFFICIENT_BUFFER)
+                    return null; // APPMODEL_ERROR_NO_PACKAGE – the ZIP version
+                var name = new StringBuilder(length);
+                return Native.GetCurrentPackageFamilyName(ref length, name) == 0 && name.Length > 0 ? name.ToString() : null;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return null; // Windows 7
+            }
+        }
     }
 
-    /// <summary>Settings in %LOCALAPPDATA%\Relumine\relumine.ini (key=value).</summary>
+    /// <summary>Settings in relumine.ini (key=value) in <see cref="AppPaths.Dir"/>.</summary>
     internal sealed class Settings
     {
         public int Level = 2;
@@ -42,6 +73,31 @@ namespace Relumine
                 s.Apply(values, "Level", "RestoreOnWake", "WakeWindowMinutes", "AlwaysOnTyping", "IdleSeconds",
                         "Paused", "Method", "LearnLevel", "AutostartConfigured");
             return s;
+        }
+
+        /// <summary>Settings of another copy of Relumine (the ZIP version), or null if it has none.</summary>
+        public static Settings LoadFrom(string path)
+        {
+            if (!File.Exists(path)) return null;
+            var values = ReadIni(path);
+            if (values == null) return null;
+            var s = new Settings();
+            s.Apply(values, "Level", "RestoreOnWake", "WakeWindowMinutes", "AlwaysOnTyping", "IdleSeconds",
+                    "Paused", "Method", "LearnLevel", "AutostartConfigured");
+            return s;
+        }
+
+        /// <summary>Takes over the user's choices from another copy (start with Windows stays as it is).</summary>
+        public void CopyChoicesFrom(Settings other)
+        {
+            Level = other.Level;
+            OnWake = other.OnWake;
+            WakeWindowMin = other.WakeWindowMin;
+            AlwaysOnTyping = other.AlwaysOnTyping;
+            IdleSec = other.IdleSec;
+            Paused = other.Paused;
+            Method = other.Method;
+            LearnLevel = other.LearnLevel;
         }
 
         /// <summary>Settings of Świetlik, the first (Polish) name of Relumine, stored with Polish keys.</summary>
@@ -99,7 +155,7 @@ namespace Relumine
         {
             var sb = new StringBuilder();
             sb.AppendLine("; Relumine settings. Changes made in the tray menu are saved here automatically.");
-            sb.AppendLine("; After editing this file by hand, restart Relumine (tray menu → Exit, then run Relumine.exe).");
+            sb.AppendLine("; After editing this file by hand, restart Relumine (tray menu → Exit, then start Relumine again).");
             sb.AppendLine();
             sb.AppendLine("; Backlight brightness: 1 – low, 2 – medium, 3 – high");
             sb.AppendLine("Level=" + Level.ToString(CultureInfo.InvariantCulture));

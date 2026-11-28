@@ -31,13 +31,14 @@ jobs:
           $version = $env:TAG.TrimStart('v')
           dotnet build Relumine.csproj -c Release -p:Version=$version
 
-      # Code signing (SignPath Foundation) will go here once the project is approved – see CODE_SIGNING.md.
+      # Relumine.zip is not code-signed (see CODE_SIGNING.md). The signed edition is the Microsoft Store one:
+      # the Build workflow makes its MSIX bundle (packaging/build-msix.ps1) and the Store signs it.
 
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out/Relumine | Out-Null
-          Copy-Item bin/Release/net48/Relumine.exe, bin/Release/net48/Relumine.exe.config, README.md, README.pl.md, LICENSE -Destination out/Relumine/
+          Copy-Item bin/Release/net48/Relumine.exe, bin/Release/net48/Relumine.exe.config, README.md, README.pl.md, PRIVACY.md, LICENSE -Destination out/Relumine/
           Compress-Archive -Path out/Relumine -DestinationPath out/Relumine.zip -Force
 
       - name: Attach to the release

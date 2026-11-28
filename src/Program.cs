@@ -15,6 +15,9 @@ namespace Relumine
         /// <summary>ARM64 on Snapdragon (native with .NET Framework 4.8.1), AMD64 on x64 or under emulation.</summary>
         public static string ProcessArch => Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "?";
 
+        /// <summary>Sent by a second Relumine to the running one, which then shows where its icon is.</summary>
+        public static readonly int AlreadyRunningMessage = Native.RegisterWindowMessage("Relumine.AlreadyRunning");
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -33,7 +36,7 @@ namespace Relumine
             {
                 if (args.Length < 2 || !int.TryParse(args[1], out int level) || level < 0 || level > 3)
                 {
-                    MessageBox.Show(t.Help, "Relumine", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ShowHelp();
                     return 2;
                 }
                 var settings = Settings.Load(out _);
@@ -44,7 +47,7 @@ namespace Relumine
 
             if (cmd.Length > 0)
             {
-                MessageBox.Show(t.Help, "Relumine", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ShowHelp();
                 return 0;
             }
 
@@ -52,7 +55,11 @@ namespace Relumine
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show(t.AlreadyRunning, "Relumine", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // The running Relumine shows a notification at its icon. No dialog: this also happens when
+                    // two copies (e.g. the ZIP and the Store version) start with Windows.
+                    if (AlreadyRunningMessage == 0 ||
+                        !Native.PostMessage(Native.HWND_BROADCAST, AlreadyRunningMessage, IntPtr.Zero, IntPtr.Zero))
+                        MessageBox.Show(t.AlreadyRunning, "Relumine", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
 
@@ -68,6 +75,9 @@ namespace Relumine
             }
             return 0;
         }
+
+        static void ShowHelp() =>
+            MessageBox.Show(string.Format(Strings.T.HelpFmt, AppPaths.Dir), "Relumine", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
         public static void OpenInNotepad(string path)
         {

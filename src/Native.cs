@@ -158,5 +158,22 @@ namespace Relumine
 
         [DllImport("wtsapi32.dll")]
         public static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
+
+        // ---- kernel32: MSIX package (Microsoft Store version) ----
+        public const int ERROR_INSUFFICIENT_BUFFER = 122;
+        public const int APPMODEL_ERROR_NO_PACKAGE = 15700;
+
+        /// <summary>Windows 8+. Length in characters, including the terminating null.</summary>
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern int GetCurrentPackageFamilyName(ref int packageFamilyNameLength, StringBuilder packageFamilyName);
+
+        // ---- user32: message from a second Relumine to the running one ----
+        public static readonly IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
+
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "RegisterWindowMessageW", ExactSpelling = true)]
+        public static extern int RegisterWindowMessage(string message);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
     }
 }
