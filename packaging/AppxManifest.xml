@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   MSIX manifest of the Microsoft Store version of Relumine.
-  packaging/build-msix.ps1 fills in the __TOKENS__: the identity from packaging/identity.json
+  packaging/build-msix.ps1 fills in the placeholders: the identity from packaging/identity.json
   (the values Partner Center reserved for the app), the version from Relumine.csproj and the
   processor architecture. Relumine.exe is AnyCPU, so the x64 and ARM64 packages hold the same file.
 -->

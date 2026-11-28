@@ -56,7 +56,7 @@ function New-Layout([string] $dir, [string] $arch, [string] $name, [string] $dis
     }
     $manifest = $template
     foreach ($t in $tokens.GetEnumerator()) { $manifest = $manifest.Replace($t.Key, $t.Value) }
-    if ($manifest -match '__[A-Z_]+__') { throw "Token left in the manifest: $($Matches[0])" }
+    if ($manifest -cmatch '__[A-Z_]+__') { throw "Token left in the manifest: $($Matches[0])" }
     [System.IO.File]::WriteAllText((Join-Path $dir 'AppxManifest.xml'), $manifest, (New-Object System.Text.UTF8Encoding $false))
 }
 
